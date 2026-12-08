@@ -20,6 +20,7 @@ from .routes.share_auth import register_share_recipient_auth
 from .services.agent_cache_service import AgentCacheService
 from .services.agent_service import AgentService
 from .services.ai_service import AIService
+from .services.attack_protection_service import AttackProtectionService
 from .services.audit_service import AuditService
 from .services.auth_service import AuthService
 from .services.gdpr_service import GDPRService
@@ -195,7 +196,15 @@ def create_app(config_class=Config):
     app.extensions["oauth_service"] = oauth_service
     app.extensions["webhook_service"] = webhook_service
     register_share_recipient_auth(app)
-    
+
+    # Attack protection service (EPIC 10 - US-070)
+    attack_protection_service = AttackProtectionService(
+        sanitize_inputs=app.config.get("XSS_SANITIZE_INPUT", True),
+        detect_sql_injection=app.config.get("SQL_INJECTION_DETECTION", True),
+        csrf_protection=app.config.get("CSRF_PROTECTION_ENABLED", True),
+    )
+    attack_protection_service.init_app(app)
+
     # Initialize default permissions and roles (EPIC 10 - US-066)
     with app.app_context():
         permission_service.initialize_defaults()

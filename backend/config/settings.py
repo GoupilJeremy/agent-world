@@ -132,6 +132,18 @@ class Config:
     # Audit Log settings (Épic 10 - US-068)
     AUDIT_LOG_RETENTION_DAYS = int(os.environ.get("AUDIT_LOG_RETENTION_DAYS", "90"))
 
+    # Attack Protection settings (Épic 10 - US-070)
+    # Sanitisation XSS des corps JSON entrants
+    XSS_SANITIZE_INPUT = os.environ.get("XSS_SANITIZE_INPUT", "true").lower() == "true"
+    # Détection d'injection SQL dans les paramètres de requête
+    SQL_INJECTION_DETECTION = (
+        os.environ.get("SQL_INJECTION_DETECTION", "true").lower() == "true"
+    )
+    # Validation CSRF (Origin/Referer/Sec-Fetch-Site + double-submit)
+    CSRF_PROTECTION_ENABLED = (
+        os.environ.get("CSRF_PROTECTION_ENABLED", "true").lower() == "true"
+    )
+
 
 class DevelopmentConfig(Config):
     """Development configuration."""

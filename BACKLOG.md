@@ -234,7 +234,7 @@
 | US-067   | Chiffrement des données            | Chiffrer les données sensibles (ex: clés API, messages privés).                                  | 8h             | P2           | ✅ Done | ✅ Chiffrement AES-256, ✅ Gestion des clés.                                                       |
 | US-068   | Audit des logs                     | Enregistrer et auditer les actions des utilisateurs.                                            | 4h             | P2           | ✅ Done    | ✅ Journal d'audit, ✅ Export des logs, ✅ Statistiques, ✅ Recherche, ✅ Nettoyage automatique. |                                                         |
 | US-069   | Conformité RGPD                    | Rendre la plateforme conforme au RGPD.                                                           | 6h             | P2           | ✅ Done | ✅ Politique de confidentialité, ✅ Droit à l'oubli, ✅ Gestion des consentements, ✅ Export des données, ✅ Demandes d'accès/suppression.                                             |
-| US-070   | Protection contre les attaques     | Protéger l'application contre les attaques courantes (XSS, CSRF, SQL Injection).               | 6h             | P2           | ⏳ Backlog | ✅ Tests de pénétration, ✅ Corrections des vulnérabilités.                                      |
+| US-070   | Protection contre les attaques     | Protéger l'application contre les attaques courantes (XSS, CSRF, SQL Injection).               | 6h             | P2           | ✅ Done | ✅ Sanitisation XSS des entrées, ✅ Validation CSRF (Origin/Referer/Sec-Fetch-Site + double-submit), ✅ Détection SQL injection + validation des identifiants SQL, ✅ 83 tests de pénétration et unitaires. |
 
 ---
 
@@ -465,8 +465,8 @@
 | US-066   | Gestion des permissions            | Security        | 5h         | ✅ Done        |
 | US-067   | Chiffrement des données            | Security        | 8h         | ✅ Done        |
 | US-068   | Audit des logs                     | Security        | 4h         | ✅ Done        |
-| US-069   | Conformité RGPD                    | Security        | 6h         | ⏳ Backlog      |
-| US-070   | Protection contre les attaques     | Security        | 6h         | ⏳ Backlog      |
+| US-069   | Conformité RGPD                    | Security        | 6h         | ✅ Done        |
+| US-070   | Protection contre les attaques     | Security        | 6h         | ✅ Done        |
 
 ---
 

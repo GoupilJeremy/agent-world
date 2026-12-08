@@ -21,6 +21,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Query
 
 from ..models.base import db
+from .attack_protection_service import validate_identifier
 
 logger = logging.getLogger(__name__)
 
@@ -103,6 +104,8 @@ class DBOptimizationService:
         Returns:
             Liste des index existants
         """
+        # Protection contre l'injection SQL : identifiants interpolés
+        validate_identifier(table_name)
         try:
             with self._engine.connect() as conn:
                 # PostgreSQL
@@ -216,7 +219,17 @@ class DBOptimizationService:
 
         Returns:
             Requête SQL pour créer l'index
+
+        Raises:
+            ValueError: Si un identifiant est invalide (protection SQL injection)
         """
+        # Protection contre l'injection SQL : identifiants interpolés
+        validate_identifier(table_name)
+        for column in columns:
+            validate_identifier(column)
+        if index_name is not None:
+            validate_identifier(index_name)
+
         if index_name is None:
             columns_str = "_".join(columns)
             index_name = f"idx_{table_name}_{columns_str}"
@@ -385,6 +398,8 @@ class DBOptimizationService:
         Returns:
             Dictionnaire avec les statistiques
         """
+        # Protection contre l'injection SQL : identifiant interpolé
+        validate_identifier(table_name)
         try:
             if self._engine.dialect.name == "postgresql":
                 with self._engine.connect() as conn:
