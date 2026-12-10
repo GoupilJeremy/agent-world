@@ -15,7 +15,12 @@ from flask_restful import Api
 
 from .config.settings import Config
 from .models.base import init_db
-from .routes import agents_bp, register_resources, get_performance_bp, get_compression_bp
+from .routes import (
+    agents_bp,
+    get_compression_bp,
+    get_performance_bp,
+    register_resources,
+)
 from .routes.share_auth import register_share_recipient_auth
 from .services.agent_cache_service import AgentCacheService
 from .services.agent_service import AgentService
@@ -23,17 +28,16 @@ from .services.ai_service import AIService
 from .services.attack_protection_service import AttackProtectionService
 from .services.audit_service import AuditService
 from .services.auth_service import AuthService
-from .services.gdpr_service import GDPRService
-from .services.cache_service import CacheService, get_cache_service
+from .services.cache_service import CacheService
 from .services.compression_service import CompressionService
 from .services.email_service import EmailService
+from .services.encryption_service import EncryptionService
 from .services.file_service import FileService
+from .services.gdpr_service import GDPRService
 from .services.history_service import HistoryService
 from .services.invitation_service import InvitationService
-from .services.encryption_service import EncryptionService, init_encryption_service
-from .services.log_masking_service import LogMaskingService, setup_log_masking
+from .services.log_masking_service import LogMaskingService
 from .services.permission_service import PermissionService
-from .services.prometheus_service import PrometheusService
 from .services.two_factor_service import TwoFactorService
 
 # Global API instance will be created in create_app
@@ -71,15 +75,16 @@ def create_app(config_class=Config):
 
     # Register blueprints
     app.register_blueprint(agents_bp)
-    
+
     # Register performance blueprint (Épic 8)
     app.register_blueprint(get_performance_bp())
-    
+
     # Register compression blueprint (Épic 8 - US-058)
     app.register_blueprint(get_compression_bp())
-    
+
     # Register integrations blueprint
     from .routes import get_integrations_bp
+
     app.register_blueprint(get_integrations_bp())
 
     # Initialize services
@@ -91,54 +96,60 @@ def create_app(config_class=Config):
         access_token_ttl_seconds=app.config["AUTH_ACCESS_TOKEN_TTL_SECONDS"],
         issuer=app.config["AUTH_TOKEN_ISSUER"],
     )
-    
+
     # Two-Factor Authentication service (EPIC 10 - US-065)
     two_factor_service = TwoFactorService(
         encryption_key=app.config["TWO_FACTOR_ENCRYPTION_KEY"],
     )
-    
+
     # Permission service (EPIC 10 - US-066)
     permission_service = PermissionService()
-    
+
     # Encryption service (EPIC 10 - US-067)
     encryption_service = EncryptionService(
         master_key=app.config["ENCRYPTION_MASTER_KEY"],
         key_ttl_days=app.config["ENCRYPTION_KEY_TTL_DAYS"],
     )
-    
+
     # Audit service (EPIC 10 - US-068)
     audit_service = AuditService(
         retention_days=app.config.get("AUDIT_LOG_RETENTION_DAYS", 90),
     )
-    
+
     # GDPR service (EPIC 10 - US-069)
     gdpr_service = GDPRService()
-    
+
     # Log masking service (EPIC 10 - US-067)
     log_masking_service = LogMaskingService()
-    
+
     file_service = FileService(
         output_dir=app.config.get("OUTPUT_DIR", "outputs"),
         preview_max_bytes=app.config.get("FILE_PREVIEW_MAX_BYTES", 1024 * 1024),
         write_max_bytes=app.config.get("FILE_WRITE_MAX_BYTES", 1024 * 1024),
-        share_default_ttl_seconds=app.config.get("FILE_SHARE_DEFAULT_TTL_SECONDS", 7 * 24 * 60 * 60),
-        share_max_ttl_seconds=app.config.get("FILE_SHARE_MAX_TTL_SECONDS", 30 * 24 * 60 * 60),
+        share_default_ttl_seconds=app.config.get(
+            "FILE_SHARE_DEFAULT_TTL_SECONDS", 7 * 24 * 60 * 60
+        ),
+        share_max_ttl_seconds=app.config.get(
+            "FILE_SHARE_MAX_TTL_SECONDS", 30 * 24 * 60 * 60
+        ),
         cleanup_enabled=app.config.get("FILE_CLEANUP_ENABLED", False),
-        cleanup_interval_seconds=app.config.get("FILE_CLEANUP_INTERVAL_SECONDS", 24 * 60 * 60),
+        cleanup_interval_seconds=app.config.get(
+            "FILE_CLEANUP_INTERVAL_SECONDS", 24 * 60 * 60
+        ),
         temporary_ttl_hours=app.config.get("FILE_TEMPORARY_TTL_HOURS", 24),
         obsolete_ttl_days=app.config.get("FILE_OBSOLETE_TTL_DAYS", 30),
         keep_latest_versions=app.config.get("FILE_KEEP_LATEST_VERSIONS", 3),
     )
-    
+
     # Cache service (Épic 8 - Performance)
     cache_service = CacheService(
         redis_url=app.config.get("REDIS_URL", "redis://localhost:6379/0"),
-        default_timeout=app.config.get("CACHE_DEFAULT_TIMEOUT", 3600)
+        default_timeout=app.config.get("CACHE_DEFAULT_TIMEOUT", 3600),
     )
-    
+
     # Agent cache service (Épic 8 - Performance)
     agent_cache_service = AgentCacheService()
-    
+
     # Compression service (Épic 8 - US-058)
     compression_service = CompressionService(
         enabled=app.config.get("COMPRESSION_ENABLED", True),
@@ -146,12 +157,13 @@ def create_app(config_class=Config):
         compression_level=app.config.get("COMPRESSION_LEVEL", 6),
         keep_original=app.config.get("COMPRESSION_KEEP_ORIGINAL", True),
     )
-    
+
     # Prometheus service (Épic 8 - US-059)
     from .services.prometheus_service import PrometheusService
+
     prometheus_service = PrometheusService()
     prometheus_service.init_app(app)
-    
+
     # Collaboration services (Épic 6)
     email_service = EmailService(
         provider=app.config.get("EMAIL_PROVIDER", "smtp"),
@@ -166,7 +178,7 @@ def create_app(config_class=Config):
     from .integrations.integration_manager import IntegrationManager
     from .integrations.oauth.oauth_service import OAuthService
     from .integrations.webhooks.webhook_service import WebhookService
-    
+
     oauth_service = OAuthService()
     webhook_service = WebhookService()
     integration_manager = IntegrationManager(
@@ -207,23 +219,25 @@ def create_app(config_class=Config):
 
     with app.app_context():
         from .models.base import db as _db
+
         tables_ready = _db.inspect(_db.engine).has_table("users")
 
     # Initialize default permissions and roles (EPIC 10 - US-066)
     with app.app_context():
         if tables_ready:
             permission_service.initialize_defaults()
-    
+
     # Initialize encryption service (EPIC 10 - US-067)
     with app.app_context():
         from .models.encryption_key import EncryptionKey
+
         if tables_ready and not EncryptionKey.get_active_key():
             # Create and activate a default key if none exists
             key = encryption_service.create_and_store_key(
                 description="Default encryption key"
             )
             encryption_service.activate_key(key.key_id)
-    
+
     # Initialize log masking (EPIC 10 - US-067)
     # Set up log masking for the root logger
     log_masking_service.setup_logging()

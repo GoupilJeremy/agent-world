@@ -17,7 +17,7 @@ from typing import List, Optional, Set
 
 from ..models.base import db
 from ..models.permission import Permission
-from ..models.role import Role, user_roles
+from ..models.role import Role
 from ..models.user import User
 
 
@@ -130,7 +130,6 @@ class PermissionService:
 
     def __init__(self):
         """Initialize the PermissionService."""
-        pass
 
     def initialize_defaults(self) -> None:
         """
@@ -181,7 +180,12 @@ class PermissionService:
         # Member gets most permissions except user management and system settings
         member_permissions = []
         restricted_categories = ["system"]
-        restricted_permission_names = ["manage_roles", "manage_permissions", "create_user", "delete_user"]
+        restricted_permission_names = [
+            "manage_roles",
+            "manage_permissions",
+            "create_user",
+            "delete_user",
+        ]
 
         for permission in all_permissions:
             if (
@@ -211,7 +215,9 @@ class PermissionService:
 
         db.session.commit()
 
-    def create_permission(self, name: str, description: str = "", category: str = "general") -> Permission:
+    def create_permission(
+        self, name: str, description: str = "", category: str = "general"
+    ) -> Permission:
         """
         Create a new permission.
 
@@ -240,7 +246,9 @@ class PermissionService:
         """Get a permission by ID."""
         permission = db.session.get(Permission, permission_id)
         if not permission:
-            raise PermissionNotFoundError(f"Permission with ID {permission_id} not found")
+            raise PermissionNotFoundError(
+                f"Permission with ID {permission_id} not found"
+            )
         return permission
 
     def get_permission_by_name(self, name: str) -> Permission:
@@ -260,7 +268,9 @@ class PermissionService:
         """Delete a permission."""
         permission = db.session.get(Permission, permission_id)
         if not permission:
-            raise PermissionNotFoundError(f"Permission with ID {permission_id} not found")
+            raise PermissionNotFoundError(
+                f"Permission with ID {permission_id} not found"
+            )
 
         # Check if permission is used by any role
         if permission.roles:

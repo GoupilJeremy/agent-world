@@ -11,7 +11,7 @@ from backend import models as _models  # noqa: F401
 from backend.models.base import db
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
-HEAD_REVISION = "20260825_0002"
+HEAD_REVISION = "20260826_0006"
 LEGACY_TABLES = {"users", "agents", "workflows", "executions"}
 FILE_TABLES = {"generated_files", "file_versions", "file_shares"}
 

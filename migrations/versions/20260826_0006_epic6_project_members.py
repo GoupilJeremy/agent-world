@@ -18,14 +18,8 @@ branch_labels = None
 depends_on = None
 
 
-_inspector = None
-
-
 def _get_inspector():
-    global _inspector
-    if _inspector is None:
-        _inspector = sa.inspect(op.get_bind())
-    return _inspector
+    return sa.inspect(op.get_bind())
 
 
 def upgrade() -> None:

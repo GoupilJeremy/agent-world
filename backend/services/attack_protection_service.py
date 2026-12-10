@@ -278,12 +278,24 @@ class AttackProtectionService:
         app.extensions["attack_protection_service"] = self
 
         app.before_request(self.protect_request)
+        app.after_request(self.add_security_headers)
         app.add_url_rule(
             "/api/security/csrf-token",
             endpoint="issue_csrf_token",
             view_func=self.issue_csrf_token,
             methods=["GET"],
         )
+
+    @staticmethod
+    def add_security_headers(response: Response) -> Response:
+        """Ajoute les en-têtes de sécurité standards à chaque réponse."""
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'none'; frame-ancestors 'none'"
+        )
+        return response
 
     @staticmethod
     def _read_origins(app: Flask) -> list:

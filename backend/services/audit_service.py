@@ -19,8 +19,6 @@ from datetime import datetime, timedelta
 from io import StringIO
 from typing import Any, Dict, List, Optional, Union
 
-from flask import request
-
 from ..models.audit_log import AuditAction, AuditLog, AuditResourceType
 from ..models.base import db
 from ..models.user import User
@@ -100,7 +98,11 @@ class AuditService:
         return AuditLog.log(
             user_id=user_id,
             action=action.value if isinstance(action, AuditAction) else action,
-            resource_type=resource_type.value if isinstance(resource_type, AuditResourceType) else resource_type,
+            resource_type=(
+                resource_type.value
+                if isinstance(resource_type, AuditResourceType)
+                else resource_type
+            ),
             resource_id=resource_id,
             resource_name=resource_name,
             metadata=metadata,
@@ -158,37 +160,37 @@ class AuditService:
         Returns:
             List of matching AuditLog entries
         """
-        from sqlalchemy import and_, or_
-        
+        from sqlalchemy import and_
+
         query = AuditLog.query.order_by(AuditLog.created_at.desc())
-        
+
         # Apply filters
         filters = []
-        
+
         if user_id is not None:
             filters.append(AuditLog.user_id == user_id)
-        
+
         if action is not None:
             filters.append(AuditLog.action == action)
-        
+
         if resource_type is not None:
             filters.append(AuditLog.resource_type == resource_type)
-        
+
         if resource_id is not None:
             filters.append(AuditLog.resource_id == resource_id)
-        
+
         if start_date is not None:
             filters.append(AuditLog.created_at >= start_date)
-        
+
         if end_date is not None:
             filters.append(AuditLog.created_at <= end_date)
-        
+
         if status is not None:
             filters.append(AuditLog.status == status)
-        
+
         if filters:
             query = query.filter(and_(*filters))
-        
+
         return query.offset(offset).limit(limit).all()
 
     def get_recent_logs(self, limit: int = 100) -> List[AuditLog]:
@@ -245,17 +247,19 @@ class AuditService:
             List of matching AuditLog entries
         """
         from sqlalchemy import or_
-        
+
         search_filters = [
             AuditLog.action.ilike(f"%{query}%"),
             AuditLog.resource_type.ilike(f"%{query}%"),
             AuditLog.resource_name.ilike(f"%{query}%"),
         ]
-        
-        return AuditLog.query.filter(or_(*search_filters)) \
-            .order_by(AuditLog.created_at.desc()) \
-            .limit(limit) \
+
+        return (
+            AuditLog.query.filter(or_(*search_filters))
+            .order_by(AuditLog.created_at.desc())
+            .limit(limit)
             .all()
+        )
 
     def get_statistics(self) -> Dict[str, Any]:
         """
@@ -265,35 +269,32 @@ class AuditService:
             Dictionary with audit statistics
         """
         total_logs = AuditLog.query.count()
-        
+
         # Get count by action
         action_counts = AuditLog.count_by_action()
-        
+
         # Get count by user
         user_counts = AuditLog.count_by_user()
-        
+
         # Get recent activity
         recent_logs = self.get_recent_logs(10)
-        
+
         # Get all actions and resource types
         all_actions = AuditLog.get_all_actions()
         all_resource_types = AuditLog.get_all_resource_types()
-        
+
         # Get logs by date (last 7 days)
+
         from sqlalchemy import func
-        from datetime import date
-        
+
         seven_days_ago = datetime.utcnow() - timedelta(days=7)
         recent_date_counts = (
-            db.session.query(
-                func.date(AuditLog.created_at),
-                func.count(AuditLog.id)
-            )
+            db.session.query(func.date(AuditLog.created_at), func.count(AuditLog.id))
             .filter(AuditLog.created_at >= seven_days_ago)
             .group_by(func.date(AuditLog.created_at))
             .all()
         )
-        
+
         return {
             "total_logs": total_logs,
             "action_counts": action_counts,
@@ -334,7 +335,7 @@ class AuditService:
             end_date=end_date,
             limit=limit,
         )
-        
+
         return json.dumps(
             [log.to_dict() for log in logs],
             indent=2,
@@ -370,7 +371,7 @@ class AuditService:
             end_date=end_date,
             limit=limit,
         )
-        
+
         output = StringIO()
         writer = csv.DictWriter(
             output,
@@ -389,9 +390,9 @@ class AuditService:
                 "created_at",
             ],
         )
-        
+
         writer.writeheader()
-        
+
         for log in logs:
             row = {
                 "id": log.id,
@@ -408,7 +409,7 @@ class AuditService:
                 "created_at": log.created_at.isoformat() if log.created_at else "",
             }
             writer.writerow(row)
-        
+
         return output.getvalue()
 
     def clear_old_logs(self, days: int = 90) -> int:
@@ -440,21 +441,23 @@ class AuditService:
             Dictionary with ip_address and user_agent
         """
         from flask import request
-        
+
         ip_address = None
         user_agent = None
-        
+
         if request:
             # Get IP address (handle proxy headers)
             ip_address = request.remote_addr
             if request.headers.get("X-Forwarded-For"):
-                ip_address = request.headers.get("X-Forwarded-For").split(",")[0].strip()
+                ip_address = (
+                    request.headers.get("X-Forwarded-For").split(",")[0].strip()
+                )
             elif request.headers.get("X-Real-IP"):
                 ip_address = request.headers.get("X-Real-IP")
-            
+
             # Get user agent
             user_agent = request.headers.get("User-Agent")
-        
+
         return {
             "ip_address": ip_address,
             "user_agent": user_agent,
@@ -490,7 +493,7 @@ class AuditService:
             The created AuditLog entry
         """
         request_info = self.get_request_info()
-        
+
         return self.log_action(
             action=action,
             user_id=user.id if user else None,
@@ -526,7 +529,7 @@ class AuditService:
         """
         from functools import wraps
         from typing import Callable
-        
+
         def decorator(func: Callable) -> Callable:
             @wraps(func)
             def wrapper(*args, **kwargs):
@@ -537,33 +540,33 @@ class AuditService:
                 elif len(args) > 0 and hasattr(args[0], "id"):
                     # First argument might be user
                     user = args[0]
-                
+
                 # Get resource ID and name
                 resource_id = None
                 resource_name = None
-                
+
                 if get_resource_id and get_resource_id in kwargs:
                     resource_id = kwargs[get_resource_id]
                 elif get_resource_id and len(args) > 0:
                     # Try to get from args
-                    arg_names = func.__code__.co_varnames[:func.__code__.co_argcount]
+                    arg_names = func.__code__.co_varnames[: func.__code__.co_argcount]
                     if get_resource_id in arg_names:
                         index = arg_names.index(get_resource_id)
                         if index < len(args):
                             resource_id = args[index]
-                
+
                 if get_resource_name and get_resource_name in kwargs:
                     resource_name = kwargs[get_resource_name]
                 elif get_resource_name and len(args) > 0:
-                    arg_names = func.__code__.co_varnames[:func.__code__.co_argcount]
+                    arg_names = func.__code__.co_varnames[: func.__code__.co_argcount]
                     if get_resource_name in arg_names:
                         index = arg_names.index(get_resource_name)
                         if index < len(args):
                             resource_name = args[index]
-                
+
                 # Call the original function
                 result = func(*args, **kwargs)
-                
+
                 # Log the action
                 self.log_from_request(
                     action=action,
@@ -573,9 +576,9 @@ class AuditService:
                     resource_name=resource_name,
                     status="success",
                 )
-                
+
                 return result
-            
+
             return wrapper
-        
+
         return decorator

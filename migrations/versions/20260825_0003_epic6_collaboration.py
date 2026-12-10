@@ -28,14 +28,8 @@ def _invitation_status_enum() -> sa.Enum:
     )
 
 
-_inspector = None
-
-
 def _get_inspector():
-    global _inspector
-    if _inspector is None:
-        _inspector = sa.inspect(op.get_bind())
-    return _inspector
+    return sa.inspect(op.get_bind())
 
 
 def _has_column(table: str, column: str) -> bool:
@@ -146,8 +140,10 @@ def downgrade() -> None:
     
     # 1. Remove project_id from agents table
     if _get_inspector().has_table("agents") and _has_column("agents", "project_id"):
-        op.drop_constraint("fk_agents_project_id", "agents", type_="foreignkey")
-        op.drop_column("agents", "project_id")
+        with op.batch_alter_table("agents") as batch_op:
+            batch_op.drop_index("ix_agents_project_id")
+            batch_op.drop_constraint("fk_agents_project_id", type_="foreignkey")
+            batch_op.drop_column("project_id")
     
     # 2. Drop invitations table
     if _get_inspector().has_table("invitations"):

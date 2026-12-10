@@ -7,7 +7,7 @@ Ce package contient les connecteurs pour interagir avec les différents
 fournisseurs de modèles IA (Mistral, OpenAI, Anthropic, etc.).
 """
 
-from .base import BaseConnector, ConnectorResponse, ConnectorError
+from .base import BaseConnector, ConnectorError, ConnectorResponse
 
 __all__ = [
     "BaseConnector",

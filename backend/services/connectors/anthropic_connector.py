@@ -9,8 +9,8 @@ Connecteur utilisant le SDK officiel ``anthropic`` pour interagir
 avec l'API Anthropic.  Supporte les modèles Claude 3 et 3.5.
 """
 
-import os
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 from .base import (
