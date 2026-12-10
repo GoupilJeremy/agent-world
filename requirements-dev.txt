@@ -34,3 +34,4 @@ bumpversion==0.6.0
 pre-commit==3.6.0
 tox==4.12.1
 types-PyYAML
+types-requests
