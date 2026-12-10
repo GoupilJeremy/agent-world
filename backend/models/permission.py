@@ -32,9 +32,7 @@ class Permission(BaseModel):
     name = db.Column(db.String(80), nullable=False, unique=True)
     description = db.Column(db.String(255), nullable=True)
     category = db.Column(db.String(50), nullable=False, default="general")
-    created_at = db.Column(
-        db.DateTime, nullable=False, default=datetime.utcnow
-    )
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(
         db.DateTime,
         nullable=False,

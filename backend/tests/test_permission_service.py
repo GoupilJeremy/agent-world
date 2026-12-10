@@ -15,7 +15,6 @@ Ces tests couvrent:
 """
 
 import unittest
-from unittest.mock import MagicMock, patch
 
 from backend.app import create_app
 from backend.models.base import db
@@ -38,13 +37,13 @@ class TestPermissionService(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
         self.app.config["AUTO_CREATE_DB"] = True
-        
+
         self.client = self.app.test_client()
-        
+
         with self.app.app_context():
             db.create_all()
             self.permission_service = PermissionService()
-            
+
             # Create a test user
             self.user = User(
                 email="test@example.com",
@@ -68,7 +67,7 @@ class TestPermissionService(unittest.TestCase):
                 description="A test permission",
                 category="test",
             )
-            
+
             self.assertIsNotNone(permission)
             self.assertEqual(permission.name, "test_permission")
             self.assertEqual(permission.description, "A test permission")
@@ -81,7 +80,7 @@ class TestPermissionService(unittest.TestCase):
                 name="test_permission",
                 description="A test permission",
             )
-            
+
             with self.assertRaises(PermissionError):
                 self.permission_service.create_permission(
                     name="test_permission",
@@ -94,7 +93,7 @@ class TestPermissionService(unittest.TestCase):
             permission = self.permission_service.create_permission(
                 name="test_permission",
             )
-            
+
             fetched = self.permission_service.get_permission(permission.id)
             self.assertEqual(fetched.id, permission.id)
 
@@ -110,7 +109,7 @@ class TestPermissionService(unittest.TestCase):
             permission = self.permission_service.create_permission(
                 name="test_permission",
             )
-            
+
             fetched = self.permission_service.get_permission_by_name("test_permission")
             self.assertEqual(fetched.id, permission.id)
 
@@ -119,7 +118,7 @@ class TestPermissionService(unittest.TestCase):
         with self.app.app_context():
             self.permission_service.create_permission(name="perm1", category="cat1")
             self.permission_service.create_permission(name="perm2", category="cat2")
-            
+
             permissions = self.permission_service.list_permissions()
             self.assertGreaterEqual(len(permissions), 2)
 
@@ -128,7 +127,7 @@ class TestPermissionService(unittest.TestCase):
         with self.app.app_context():
             self.permission_service.create_permission(name="perm1", category="cat1")
             self.permission_service.create_permission(name="perm2", category="cat2")
-            
+
             permissions = self.permission_service.list_permissions(category="cat1")
             self.assertEqual(len(permissions), 1)
             self.assertEqual(permissions[0].name, "perm1")
@@ -137,10 +136,10 @@ class TestPermissionService(unittest.TestCase):
         """Test deleting a permission."""
         with self.app.app_context():
             permission = self.permission_service.create_permission(name="test_perm")
-            
+
             result = self.permission_service.delete_permission(permission.id)
             self.assertTrue(result)
-            
+
             # Verify it's deleted
             with self.assertRaises(PermissionNotFoundError):
                 self.permission_service.get_permission(permission.id)
@@ -152,7 +151,7 @@ class TestPermissionService(unittest.TestCase):
                 name="test_role",
                 description="A test role",
             )
-            
+
             self.assertIsNotNone(role)
             self.assertEqual(role.name, "test_role")
             self.assertEqual(role.description, "A test role")
@@ -163,7 +162,7 @@ class TestPermissionService(unittest.TestCase):
         """Test creating a duplicate role raises error."""
         with self.app.app_context():
             self.permission_service.create_role(name="test_role")
-            
+
             with self.assertRaises(PermissionError):
                 self.permission_service.create_role(name="test_role")
 
@@ -171,7 +170,7 @@ class TestPermissionService(unittest.TestCase):
         """Test getting a role by ID."""
         with self.app.app_context():
             role = self.permission_service.create_role(name="test_role")
-            
+
             fetched = self.permission_service.get_role(role.id)
             self.assertEqual(fetched.id, role.id)
 
@@ -185,7 +184,7 @@ class TestPermissionService(unittest.TestCase):
         """Test getting a role by name."""
         with self.app.app_context():
             role = self.permission_service.create_role(name="test_role")
-            
+
             fetched = self.permission_service.get_role_by_name("test_role")
             self.assertEqual(fetched.id, role.id)
 
@@ -194,7 +193,7 @@ class TestPermissionService(unittest.TestCase):
         with self.app.app_context():
             self.permission_service.create_role(name="role1")
             self.permission_service.create_role(name="role2")
-            
+
             roles = self.permission_service.list_roles()
             self.assertGreaterEqual(len(roles), 2)
 
@@ -202,10 +201,10 @@ class TestPermissionService(unittest.TestCase):
         """Test deleting a role."""
         with self.app.app_context():
             role = self.permission_service.create_role(name="test_role")
-            
+
             result = self.permission_service.delete_role(role.id)
             self.assertTrue(result)
-            
+
             # Verify it's deleted
             with self.assertRaises(RoleNotFoundError):
                 self.permission_service.get_role(role.id)
@@ -215,12 +214,12 @@ class TestPermissionService(unittest.TestCase):
         with self.app.app_context():
             permission = self.permission_service.create_permission(name="test_perm")
             role = self.permission_service.create_role(name="test_role")
-            
+
             result = self.permission_service.assign_permission_to_role(
                 role.id, permission.id
             )
             self.assertTrue(result)
-            
+
             # Verify assignment
             role = self.permission_service.get_role(role.id)
             self.assertIn(permission, role.permissions)
@@ -231,12 +230,12 @@ class TestPermissionService(unittest.TestCase):
             permission = self.permission_service.create_permission(name="test_perm")
             role = self.permission_service.create_role(name="test_role")
             self.permission_service.assign_permission_to_role(role.id, permission.id)
-            
+
             result = self.permission_service.remove_permission_from_role(
                 role.id, permission.id
             )
             self.assertTrue(result)
-            
+
             # Verify removal
             role = self.permission_service.get_role(role.id)
             self.assertNotIn(permission, role.permissions)
@@ -245,12 +244,10 @@ class TestPermissionService(unittest.TestCase):
         """Test assigning a role to a user."""
         with self.app.app_context():
             role = self.permission_service.create_role(name="test_role")
-            
-            result = self.permission_service.assign_role_to_user(
-                self.user.id, role.id
-            )
+
+            result = self.permission_service.assign_role_to_user(self.user.id, role.id)
             self.assertTrue(result)
-            
+
             # Verify assignment
             roles = self.permission_service.get_user_roles(self.user.id)
             self.assertEqual(len(roles), 1)
@@ -261,12 +258,12 @@ class TestPermissionService(unittest.TestCase):
         with self.app.app_context():
             role = self.permission_service.create_role(name="test_role")
             self.permission_service.assign_role_to_user(self.user.id, role.id)
-            
+
             result = self.permission_service.remove_role_from_user(
                 self.user.id, role.id
             )
             self.assertTrue(result)
-            
+
             # Verify removal
             roles = self.permission_service.get_user_roles(self.user.id)
             self.assertEqual(len(roles), 0)
@@ -276,10 +273,10 @@ class TestPermissionService(unittest.TestCase):
         with self.app.app_context():
             role1 = self.permission_service.create_role(name="role1")
             role2 = self.permission_service.create_role(name="role2")
-            
+
             self.permission_service.assign_role_to_user(self.user.id, role1.id)
             self.permission_service.assign_role_to_user(self.user.id, role2.id)
-            
+
             roles = self.permission_service.get_user_roles(self.user.id)
             self.assertEqual(len(roles), 2)
 
@@ -289,15 +286,15 @@ class TestPermissionService(unittest.TestCase):
             # Create permissions
             perm1 = self.permission_service.create_permission(name="perm1")
             perm2 = self.permission_service.create_permission(name="perm2")
-            
+
             # Create role and assign permissions
             role = self.permission_service.create_role(name="test_role")
             self.permission_service.assign_permission_to_role(role.id, perm1.id)
             self.permission_service.assign_permission_to_role(role.id, perm2.id)
-            
+
             # Assign role to user
             self.permission_service.assign_role_to_user(self.user.id, role.id)
-            
+
             permissions = self.permission_service.get_user_permissions(self.user.id)
             self.assertIn("perm1", permissions)
             self.assertIn("perm2", permissions)
@@ -309,14 +306,14 @@ class TestPermissionService(unittest.TestCase):
             perm = self.permission_service.create_permission(name="test_perm")
             role = self.permission_service.create_role(name="test_role")
             self.permission_service.assign_permission_to_role(role.id, perm.id)
-            
+
             # User without the role should not have permission
             has_perm = self.permission_service.has_permission(self.user.id, "test_perm")
             self.assertFalse(has_perm)
-            
+
             # Assign role to user
             self.permission_service.assign_role_to_user(self.user.id, role.id)
-            
+
             # User should now have permission
             has_perm = self.permission_service.has_permission(self.user.id, "test_perm")
             self.assertTrue(has_perm)
@@ -334,14 +331,14 @@ class TestPermissionService(unittest.TestCase):
         with self.app.app_context():
             # User is not admin by default
             self.assertFalse(self.permission_service.is_admin(self.user.id))
-            
+
             # Create admin role and assign to user
             admin_role = self.permission_service.create_role(
                 name="admin",
                 description="Admin role",
             )
             self.permission_service.assign_role_to_user(self.user.id, admin_role.id)
-            
+
             self.assertTrue(self.permission_service.is_admin(self.user.id))
 
 
@@ -354,9 +351,9 @@ class TestDefaultInitialization(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
         self.app.config["AUTO_CREATE_DB"] = True
-        
+
         self.client = self.app.test_client()
-        
+
         with self.app.app_context():
             db.create_all()
             self.permission_service = PermissionService()
@@ -371,19 +368,21 @@ class TestDefaultInitialization(unittest.TestCase):
         """Test initializing default roles and permissions."""
         with self.app.app_context():
             self.permission_service.initialize_defaults()
-            
+
             # Check that default roles are created
             from backend.models.role import Role
+
             admin_role = Role.get_by_name("admin")
             member_role = Role.get_by_name("member")
             guest_role = Role.get_by_name("guest")
-            
+
             self.assertIsNotNone(admin_role)
             self.assertIsNotNone(member_role)
             self.assertIsNotNone(guest_role)
-            
+
             # Check that admin role has all permissions
             from backend.models.permission import Permission
+
             all_permissions = Permission.query.count()
             self.assertEqual(len(admin_role.permissions), all_permissions)
 
@@ -391,22 +390,22 @@ class TestDefaultInitialization(unittest.TestCase):
         """Test that roles have correct permissions after initialization."""
         with self.app.app_context():
             self.permission_service.initialize_defaults()
-            
+
             from backend.models.role import Role
-            
+
             # Get roles
             admin_role = Role.get_by_name("admin")
             member_role = Role.get_by_name("member")
             guest_role = Role.get_by_name("guest")
-            
+
             # Admin should have all permissions
             self.assertTrue(admin_role.has_permission("manage_roles"))
             self.assertTrue(admin_role.has_permission("delete_user"))
-            
+
             # Member should not have system permissions
             self.assertFalse(member_role.has_permission("manage_roles"))
             self.assertFalse(member_role.has_permission("manage_permissions"))
-            
+
             # Guest should only have read permissions
             self.assertTrue(guest_role.has_permission("read_agent"))
             self.assertFalse(guest_role.has_permission("create_agent"))
@@ -421,9 +420,9 @@ class TestRoleModel(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
         self.app.config["AUTO_CREATE_DB"] = True
-        
+
         self.client = self.app.test_client()
-        
+
         with self.app.app_context():
             db.create_all()
 
@@ -436,7 +435,7 @@ class TestRoleModel(unittest.TestCase):
     def test_role_creation(self):
         """Test creating a role."""
         from backend.models.role import Role
-        
+
         with self.app.app_context():
             role = Role(
                 name="test_role",
@@ -446,51 +445,51 @@ class TestRoleModel(unittest.TestCase):
             )
             db.session.add(role)
             db.session.commit()
-            
+
             self.assertIsNotNone(role.id)
             self.assertEqual(role.name, "test_role")
 
     def test_role_has_permission(self):
         """Test checking if a role has a permission."""
-        from backend.models.role import Role
         from backend.models.permission import Permission
-        
+        from backend.models.role import Role
+
         with self.app.app_context():
             role = Role(name="test_role")
             permission = Permission(name="test_perm", category="test")
-            
+
             db.session.add(role)
             db.session.add(permission)
             db.session.commit()
-            
+
             # Initially, role should not have permission
             self.assertFalse(role.has_permission("test_perm"))
-            
+
             # Add permission to role
             role.permissions.append(permission)
             db.session.commit()
-            
+
             # Now role should have permission
             self.assertTrue(role.has_permission("test_perm"))
 
     def test_role_get_permission_names(self):
         """Test getting permission names from a role."""
-        from backend.models.role import Role
         from backend.models.permission import Permission
-        
+        from backend.models.role import Role
+
         with self.app.app_context():
             role = Role(name="test_role")
             perm1 = Permission(name="perm1", category="test")
             perm2 = Permission(name="perm2", category="test")
-            
+
             db.session.add(role)
             db.session.add(perm1)
             db.session.add(perm2)
             db.session.commit()
-            
+
             role.permissions.extend([perm1, perm2])
             db.session.commit()
-            
+
             names = role.get_permission_names()
             self.assertIn("perm1", names)
             self.assertIn("perm2", names)
@@ -505,9 +504,9 @@ class TestPermissionModel(unittest.TestCase):
         self.app.config["TESTING"] = True
         self.app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
         self.app.config["AUTO_CREATE_DB"] = True
-        
+
         self.client = self.app.test_client()
-        
+
         with self.app.app_context():
             db.create_all()
 
@@ -520,7 +519,7 @@ class TestPermissionModel(unittest.TestCase):
     def test_permission_creation(self):
         """Test creating a permission."""
         from backend.models.permission import Permission
-        
+
         with self.app.app_context():
             permission = Permission(
                 name="test_permission",
@@ -529,19 +528,19 @@ class TestPermissionModel(unittest.TestCase):
             )
             db.session.add(permission)
             db.session.commit()
-            
+
             self.assertIsNotNone(permission.id)
             self.assertEqual(permission.name, "test_permission")
 
     def test_get_permission_by_name(self):
         """Test getting permission by name."""
         from backend.models.permission import Permission
-        
+
         with self.app.app_context():
             permission = Permission(name="test_perm", category="test")
             db.session.add(permission)
             db.session.commit()
-            
+
             fetched = Permission.get_by_name("test_perm")
             self.assertIsNotNone(fetched)
             self.assertEqual(fetched.id, permission.id)
@@ -549,17 +548,21 @@ class TestPermissionModel(unittest.TestCase):
     def test_get_all_by_category(self):
         """Test getting all permissions by category."""
         from backend.models.permission import Permission
-        
+
         with self.app.app_context():
             Permission(name="perm1", category="cat1")
             Permission(name="perm2", category="cat1")
             Permission(name="perm3", category="cat2")
-            
-            db.session.add_all([Permission(name="perm1", category="cat1"),
-                               Permission(name="perm2", category="cat1"),
-                               Permission(name="perm3", category="cat2")])
+
+            db.session.add_all(
+                [
+                    Permission(name="perm1", category="cat1"),
+                    Permission(name="perm2", category="cat1"),
+                    Permission(name="perm3", category="cat2"),
+                ]
+            )
             db.session.commit()
-            
+
             cat1_perms = Permission.get_all_by_category("cat1")
             self.assertEqual(len(cat1_perms), 2)
 

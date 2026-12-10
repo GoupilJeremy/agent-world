@@ -20,6 +20,26 @@ Ce changelog suit les conventions de [Keep a Changelog](https://keepachangelog.c
 
 ---
 
+### **🚧 [v0.4.4] - En cours**
+*Collaboration (Épic 6)*
+
+#### **Added**
+- **Invitations et rôles projet (Épic 6 - US-040, US-041)** :
+  - Modèle `ProjectMember` : appartenance utilisateur↔projet avec rôle (admin, member, viewer).
+  - Migration `20260826_0006` créant la table `project_members` (contrainte d'unicité projet+utilisateur).
+  - `InvitationService.accept_invitation()` crée désormais l'appartenance projet avec le rôle de l'invitation.
+  - Tests unitaires complets (`tests/test_project_members.py`).
+
+#### **Fixed**
+- `InvitationService.cleanup_expired_invitations()` : import `db` manquant.
+- Migration Epic 6 (`20260825_0003`) : `op.has_table`/`op.has_column` inexistants et `create_foreign_key` non supporté sous SQLite (batch mode).
+- Chaîne Alembic : `down_revision` de la migration `20260826_0005` référençait un nom de fichier au lieu du revision id.
+- `create_app()` : les initialisations RBAC/chiffrement ne doivent pas échouer quand les tables n'existent pas encore.
+- `PrometheusService` : métriques dupliquées à chaque instanciation et `MultiprocessMode` inexistant.
+- `LogMaskingService.setup_logging()` : `NameError` sur `logger`.
+
+---
+
 ### **✅ [v0.4.2] - 26 août 2026**
 *Performance et Cache (Épic 8 - Sprint 5)*
 

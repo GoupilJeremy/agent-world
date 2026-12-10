@@ -6,7 +6,7 @@
 Benchmarks Routes for Agent World API.
 """
 
-from flask import current_app, request
+from flask import request
 from flask_restful import Resource
 
 

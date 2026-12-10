@@ -17,10 +17,8 @@ Ces tests couvrent:
 import csv
 import io
 import json
-from datetime import datetime, timedelta
-
 import unittest
-from unittest.mock import MagicMock, patch
+from datetime import datetime, timedelta
 
 from backend.app import create_app
 from backend.models.audit_log import AuditAction, AuditLog, AuditResourceType
@@ -347,9 +345,7 @@ class TestAuditService(unittest.TestCase):
             self.assertEqual(len(recent), 5)
             # Should be in descending order by created_at
             for i in range(len(recent) - 1):
-                self.assertGreaterEqual(
-                    recent[i].created_at, recent[i + 1].created_at
-                )
+                self.assertGreaterEqual(recent[i].created_at, recent[i + 1].created_at)
 
     # ==================== Test Get Logs By User ====================
 
@@ -500,9 +496,7 @@ class TestAuditService(unittest.TestCase):
                 resource_name="Another Agent",
             )
 
-            json_str = self.audit_service.export_to_json(
-                user_id=self.user.id, limit=10
-            )
+            json_str = self.audit_service.export_to_json(user_id=self.user.id, limit=10)
 
             # Parse the JSON to verify
             logs = json.loads(json_str)
@@ -648,7 +642,7 @@ class TestAuditService(unittest.TestCase):
                     "X-Forwarded-For": "10.0.0.1",
                 },
             ):
-                result = create_agent(
+                create_agent(
                     agent_id=1,
                     agent_name="Test Agent",
                     current_user=self.user,

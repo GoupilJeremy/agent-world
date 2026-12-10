@@ -12,7 +12,7 @@ doivent implémenter, ainsi que les types de données partagés.
 import logging
 import time
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 logger = logging.getLogger(__name__)
@@ -37,7 +37,9 @@ class ConnectorError(Exception):
 class RateLimitError(ConnectorError):
     """Raised when the provider rate limit is exceeded."""
 
-    def __init__(self, message: str, provider: str, retry_after: Optional[float] = None):
+    def __init__(
+        self, message: str, provider: str, retry_after: Optional[float] = None
+    ):
         super().__init__(message, provider=provider, status_code=429, retryable=True)
         self.retry_after = retry_after
 

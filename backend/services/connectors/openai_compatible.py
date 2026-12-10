@@ -9,8 +9,8 @@ Connecteur générique réutilisant le protocole OpenAI chat/completions
 pour des providers tiers : Groq (Llama, Gemma), Together AI, Ollama (local).
 """
 
-import os
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 from .base import (

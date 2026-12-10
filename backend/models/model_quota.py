@@ -123,7 +123,9 @@ class ModelQuota(BaseModel):
             "cost_remaining": self.cost_remaining,
             "is_tokens_exceeded": self.is_tokens_exceeded,
             "is_cost_exceeded": self.is_cost_exceeded,
-            "period_start": self.period_start.isoformat() if self.period_start else None,
+            "period_start": (
+                self.period_start.isoformat() if self.period_start else None
+            ),
             "period_end": self.period_end.isoformat() if self.period_end else None,
         }
 
@@ -157,9 +159,7 @@ class ModelUsageLog(BaseModel):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     user_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
     model_id = db.Column(db.String(100), nullable=False)
-    execution_id = db.Column(
-        db.Integer, db.ForeignKey("executions.id"), nullable=True
-    )
+    execution_id = db.Column(db.Integer, db.ForeignKey("executions.id"), nullable=True)
 
     tokens_input = db.Column(db.Integer, nullable=False, default=0)
     tokens_output = db.Column(db.Integer, nullable=False, default=0)
@@ -197,9 +197,7 @@ class ModelUsageLog(BaseModel):
         return log
 
     @classmethod
-    def get_for_user(
-        cls, user_id: int, limit: int = 100
-    ) -> List["ModelUsageLog"]:
+    def get_for_user(cls, user_id: int, limit: int = 100) -> List["ModelUsageLog"]:
         return (
             cls.query.filter_by(user_id=user_id)
             .order_by(cls.created_at.desc())
@@ -208,9 +206,7 @@ class ModelUsageLog(BaseModel):
         )
 
     @classmethod
-    def get_for_model(
-        cls, model_id: str, limit: int = 100
-    ) -> List["ModelUsageLog"]:
+    def get_for_model(cls, model_id: str, limit: int = 100) -> List["ModelUsageLog"]:
         return (
             cls.query.filter_by(model_id=model_id)
             .order_by(cls.created_at.desc())

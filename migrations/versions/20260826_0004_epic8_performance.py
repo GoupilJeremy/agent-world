@@ -48,11 +48,12 @@ def upgrade():
     op.create_index('idx_generated_files_file_format', 'generated_files', ['file_format'])
     op.create_index('idx_generated_files_is_temporary', 'generated_files', ['is_temporary'])
     
-    # Indexes for agent_history table
-    op.create_index('idx_agent_history_agent_id', 'agent_history', ['agent_id'])
-    op.create_index('idx_agent_history_action_type', 'agent_history', ['action_type'])
-    op.create_index('idx_agent_history_created_at', 'agent_history', ['created_at'])
-    op.create_index('idx_agent_history_author_id', 'agent_history', ['author_id'])
+    # Indexes for agent_history table (only if the table exists)
+    if 'agent_history' in sa.inspect(op.get_bind()).get_table_names():
+        op.create_index('idx_agent_history_agent_id', 'agent_history', ['agent_id'])
+        op.create_index('idx_agent_history_action_type', 'agent_history', ['action_type'])
+        op.create_index('idx_agent_history_created_at', 'agent_history', ['created_at'])
+        op.create_index('idx_agent_history_author_id', 'agent_history', ['author_id'])
     
     # Indexes for templates table (if exists)
     try:
@@ -100,11 +101,12 @@ def downgrade():
     except Exception:
         pass
     
-    # agent_history table
-    op.drop_index('idx_agent_history_author_id', table_name='agent_history')
-    op.drop_index('idx_agent_history_created_at', table_name='agent_history')
-    op.drop_index('idx_agent_history_action_type', table_name='agent_history')
-    op.drop_index('idx_agent_history_agent_id', table_name='agent_history')
+    # agent_history table (only if the table exists)
+    if 'agent_history' in sa.inspect(op.get_bind()).get_table_names():
+        op.drop_index('idx_agent_history_author_id', table_name='agent_history')
+        op.drop_index('idx_agent_history_created_at', table_name='agent_history')
+        op.drop_index('idx_agent_history_action_type', table_name='agent_history')
+        op.drop_index('idx_agent_history_agent_id', table_name='agent_history')
     
     # generated_files table
     op.drop_index('idx_generated_files_is_temporary', table_name='generated_files')

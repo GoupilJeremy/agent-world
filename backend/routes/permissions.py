@@ -62,13 +62,21 @@ def permission_errors(function: Callable[..., Any]) -> Callable[..., Any]:
     def wrapped(*args: Any, **kwargs: Any) -> Any:
         try:
             return function(*args, **kwargs)
-        except (PermissionError, PermissionDeniedError, RoleNotFoundError, PermissionNotFoundError) as exc:
+        except (
+            PermissionError,
+            PermissionDeniedError,
+            RoleNotFoundError,
+            PermissionNotFoundError,
+        ) as exc:
             db.session.rollback()
             headers = dict(NO_STORE_HEADERS)
             if exc.status_code == 401:
                 headers["WWW-Authenticate"] = "Bearer"
             return _response(
-                {"error": exc.args[0] if exc.args else "Permission error", "code": exc.error_code},
+                {
+                    "error": exc.args[0] if exc.args else "Permission error",
+                    "code": exc.error_code,
+                },
                 exc.status_code,
                 headers,
             )
@@ -110,6 +118,7 @@ def require_admin(f: Callable[..., Any]) -> Callable[..., Any]:
 
 # ==================== Permission Resources ====================
 
+
 class PermissionListResource(Resource):
     """List all permissions."""
 
@@ -117,13 +126,15 @@ class PermissionListResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get list of all permissions."""
         category = request.args.get("category", None)
-        
+
         permissions = _permission_service().list_permissions(category)
-        
-        return _response({
-            "permissions": [p.to_dict() for p in permissions],
-            "count": len(permissions),
-        })
+
+        return _response(
+            {
+                "permissions": [p.to_dict() for p in permissions],
+                "count": len(permissions),
+            }
+        )
 
 
 class PermissionResource(Resource):
@@ -134,33 +145,36 @@ class PermissionResource(Resource):
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Create a new permission."""
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         name = data.get("name")
         description = data.get("description", "")
         category = data.get("category", "general")
-        
+
         if not isinstance(name, str) or not name.strip():
             return _response(
                 {"error": "Permission name is required", "code": "invalid_request"},
                 400,
             )
-        
+
         permission = _permission_service().create_permission(
             name=name.strip(),
             description=description,
             category=category,
         )
-        
-        return _response({
-            "message": "Permission created successfully",
-            "permission": permission.to_dict(),
-        }, 201)
+
+        return _response(
+            {
+                "message": "Permission created successfully",
+                "permission": permission.to_dict(),
+            },
+            201,
+        )
 
     @permission_errors
     def get(self, permission_id: int) -> tuple[Any, int, dict[str, str]]:
@@ -173,13 +187,16 @@ class PermissionResource(Resource):
     def delete(self, permission_id: int) -> tuple[Any, int, dict[str, str]]:
         """Delete a permission."""
         _permission_service().delete_permission(permission_id)
-        return _response({
-            "message": "Permission deleted successfully",
-            "permission_id": permission_id,
-        })
+        return _response(
+            {
+                "message": "Permission deleted successfully",
+                "permission_id": permission_id,
+            }
+        )
 
 
 # ==================== Role Resources ====================
+
 
 class RoleListResource(Resource):
     """List all roles."""
@@ -188,11 +205,13 @@ class RoleListResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get list of all roles."""
         roles = _permission_service().list_roles()
-        
-        return _response({
-            "roles": [r.to_dict() for r in roles],
-            "count": len(roles),
-        })
+
+        return _response(
+            {
+                "roles": [r.to_dict() for r in roles],
+                "count": len(roles),
+            }
+        )
 
 
 class RoleResource(Resource):
@@ -203,33 +222,36 @@ class RoleResource(Resource):
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Create a new role."""
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         name = data.get("name")
         description = data.get("description", "")
         is_default = data.get("is_default", False)
-        
+
         if not isinstance(name, str) or not name.strip():
             return _response(
                 {"error": "Role name is required", "code": "invalid_request"},
                 400,
             )
-        
+
         role = _permission_service().create_role(
             name=name.strip(),
             description=description,
             is_default=is_default,
         )
-        
-        return _response({
-            "message": "Role created successfully",
-            "role": role.to_dict(),
-        }, 201)
+
+        return _response(
+            {
+                "message": "Role created successfully",
+                "role": role.to_dict(),
+            },
+            201,
+        )
 
     @permission_errors
     def get(self, role_id: int) -> tuple[Any, int, dict[str, str]]:
@@ -242,13 +264,16 @@ class RoleResource(Resource):
     def delete(self, role_id: int) -> tuple[Any, int, dict[str, str]]:
         """Delete a role."""
         _permission_service().delete_role(role_id)
-        return _response({
-            "message": "Role deleted successfully",
-            "role_id": role_id,
-        })
+        return _response(
+            {
+                "message": "Role deleted successfully",
+                "role_id": role_id,
+            }
+        )
 
 
 # ==================== Role-Permission Assignment Resources ====================
+
 
 class RolePermissionAssignResource(Resource):
     """Assign or remove permissions from roles."""
@@ -258,42 +283,49 @@ class RolePermissionAssignResource(Resource):
     def post(self, role_id: int) -> tuple[Any, int, dict[str, str]]:
         """Assign a permission to a role."""
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         permission_id = data.get("permission_id")
-        
+
         if not isinstance(permission_id, int) or permission_id < 1:
             return _response(
                 {"error": "Valid permission_id is required", "code": "invalid_request"},
                 400,
             )
-        
+
         _permission_service().assign_permission_to_role(role_id, permission_id)
-        
-        return _response({
-            "message": "Permission assigned to role successfully",
-            "role_id": role_id,
-            "permission_id": permission_id,
-        })
+
+        return _response(
+            {
+                "message": "Permission assigned to role successfully",
+                "role_id": role_id,
+                "permission_id": permission_id,
+            }
+        )
 
     @permission_errors
     @require_admin
-    def delete(self, role_id: int, permission_id: int) -> tuple[Any, int, dict[str, str]]:
+    def delete(
+        self, role_id: int, permission_id: int
+    ) -> tuple[Any, int, dict[str, str]]:
         """Remove a permission from a role."""
         _permission_service().remove_permission_from_role(role_id, permission_id)
-        return _response({
-            "message": "Permission removed from role successfully",
-            "role_id": role_id,
-            "permission_id": permission_id,
-        })
+        return _response(
+            {
+                "message": "Permission removed from role successfully",
+                "role_id": role_id,
+                "permission_id": permission_id,
+            }
+        )
 
 
 # ==================== User-Role Assignment Resources ====================
+
 
 class UserRoleAssignResource(Resource):
     """Assign or remove roles from users."""
@@ -303,39 +335,43 @@ class UserRoleAssignResource(Resource):
     def post(self, user_id: int) -> tuple[Any, int, dict[str, str]]:
         """Assign a role to a user."""
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         role_id = data.get("role_id")
-        
+
         if not isinstance(role_id, int) or role_id < 1:
             return _response(
                 {"error": "Valid role_id is required", "code": "invalid_request"},
                 400,
             )
-        
+
         _permission_service().assign_role_to_user(user_id, role_id)
-        
-        return _response({
-            "message": "Role assigned to user successfully",
-            "user_id": user_id,
-            "role_id": role_id,
-        })
+
+        return _response(
+            {
+                "message": "Role assigned to user successfully",
+                "user_id": user_id,
+                "role_id": role_id,
+            }
+        )
 
     @permission_errors
     @require_admin
     def delete(self, user_id: int, role_id: int) -> tuple[Any, int, dict[str, str]]:
         """Remove a role from a user."""
         _permission_service().remove_role_from_user(user_id, role_id)
-        return _response({
-            "message": "Role removed from user successfully",
-            "user_id": user_id,
-            "role_id": role_id,
-        })
+        return _response(
+            {
+                "message": "Role removed from user successfully",
+                "user_id": user_id,
+                "role_id": role_id,
+            }
+        )
 
 
 class UserRolesResource(Resource):
@@ -345,18 +381,23 @@ class UserRolesResource(Resource):
     def get(self, user_id: int) -> tuple[Any, int, dict[str, str]]:
         """Get all roles assigned to a user."""
         current_user = get_current_user()
-        
+
         # Users can view their own roles, admins can view any user's roles
-        if not _permission_service().is_admin(current_user.id) and current_user.id != user_id:
+        if (
+            not _permission_service().is_admin(current_user.id)
+            and current_user.id != user_id
+        ):
             raise PermissionDeniedError("You can only view your own roles")
-        
+
         roles = _permission_service().get_user_roles(user_id)
-        
-        return _response({
-            "user_id": user_id,
-            "roles": [r.to_dict() for r in roles],
-            "count": len(roles),
-        })
+
+        return _response(
+            {
+                "user_id": user_id,
+                "roles": [r.to_dict() for r in roles],
+                "count": len(roles),
+            }
+        )
 
 
 class UserPermissionsResource(Resource):
@@ -366,39 +407,51 @@ class UserPermissionsResource(Resource):
     def get(self, user_id: int) -> tuple[Any, int, dict[str, str]]:
         """Get all permissions for a user."""
         current_user = get_current_user()
-        
+
         # Users can view their own permissions, admins can view any user's permissions
-        if not _permission_service().is_admin(current_user.id) and current_user.id != user_id:
+        if (
+            not _permission_service().is_admin(current_user.id)
+            and current_user.id != user_id
+        ):
             raise PermissionDeniedError("You can only view your own permissions")
-        
+
         permissions = _permission_service().get_user_permissions(user_id)
-        
-        return _response({
-            "user_id": user_id,
-            "permissions": sorted(list(permissions)),
-            "count": len(permissions),
-        })
+
+        return _response(
+            {
+                "user_id": user_id,
+                "permissions": sorted(list(permissions)),
+                "count": len(permissions),
+            }
+        )
 
 
 class CheckPermissionResource(Resource):
     """Check if a user has a specific permission."""
 
     @permission_errors
-    def get(self, user_id: int, permission_name: str) -> tuple[Any, int, dict[str, str]]:
+    def get(
+        self, user_id: int, permission_name: str
+    ) -> tuple[Any, int, dict[str, str]]:
         """Check if a user has a specific permission."""
         current_user = get_current_user()
-        
+
         # Users can check their own permissions, admins can check any user's permissions
-        if not _permission_service().is_admin(current_user.id) and current_user.id != user_id:
+        if (
+            not _permission_service().is_admin(current_user.id)
+            and current_user.id != user_id
+        ):
             raise PermissionDeniedError("You can only check your own permissions")
-        
+
         has_permission = _permission_service().has_permission(user_id, permission_name)
-        
-        return _response({
-            "user_id": user_id,
-            "permission": permission_name,
-            "has_permission": has_permission,
-        })
+
+        return _response(
+            {
+                "user_id": user_id,
+                "permission": permission_name,
+                "has_permission": has_permission,
+            }
+        )
 
 
 class CurrentUserRolesResource(Resource):
@@ -409,12 +462,14 @@ class CurrentUserRolesResource(Resource):
         """Get all roles for the current user."""
         user = get_current_user()
         roles = _permission_service().get_user_roles(user.id)
-        
-        return _response({
-            "user_id": user.id,
-            "roles": [r.to_dict() for r in roles],
-            "count": len(roles),
-        })
+
+        return _response(
+            {
+                "user_id": user.id,
+                "roles": [r.to_dict() for r in roles],
+                "count": len(roles),
+            }
+        )
 
 
 class CurrentUserPermissionsResource(Resource):
@@ -425,12 +480,14 @@ class CurrentUserPermissionsResource(Resource):
         """Get all permissions for the current user."""
         user = get_current_user()
         permissions = _permission_service().get_user_permissions(user.id)
-        
-        return _response({
-            "user_id": user.id,
-            "permissions": sorted(list(permissions)),
-            "count": len(permissions),
-        })
+
+        return _response(
+            {
+                "user_id": user.id,
+                "permissions": sorted(list(permissions)),
+                "count": len(permissions),
+            }
+        )
 
 
 class InitializeDefaultsResource(Resource):
@@ -441,15 +498,17 @@ class InitializeDefaultsResource(Resource):
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Reinitialize default roles and permissions."""
         _permission_service().initialize_defaults()
-        
-        return _response({
-            "message": "Default roles and permissions initialized successfully",
-        })
+
+        return _response(
+            {
+                "message": "Default roles and permissions initialized successfully",
+            }
+        )
 
 
 def register_permission_resources(api: Any) -> None:
     """Register the permission and role API resources."""
-    
+
     # Permission resources
     api.add_resource(
         PermissionListResource,
@@ -461,7 +520,7 @@ def register_permission_resources(api: Any) -> None:
         "/permissions/<int:permission_id>",
         endpoint="permission",
     )
-    
+
     # Role resources
     api.add_resource(
         RoleListResource,
@@ -473,7 +532,7 @@ def register_permission_resources(api: Any) -> None:
         "/roles/<int:role_id>",
         endpoint="role",
     )
-    
+
     # Role-Permission assignment
     api.add_resource(
         RolePermissionAssignResource,
@@ -481,7 +540,7 @@ def register_permission_resources(api: Any) -> None:
         "/roles/<int:role_id>/permissions/<int:permission_id>",
         endpoint="role_permission",
     )
-    
+
     # User-Role assignment
     api.add_resource(
         UserRoleAssignResource,
@@ -489,7 +548,7 @@ def register_permission_resources(api: Any) -> None:
         "/users/<int:user_id>/roles/<int:role_id>",
         endpoint="user_role",
     )
-    
+
     # User roles and permissions
     api.add_resource(
         UserRolesResource,
@@ -506,7 +565,7 @@ def register_permission_resources(api: Any) -> None:
         "/users/<int:user_id>/permissions/<string:permission_name>",
         endpoint="check_permission",
     )
-    
+
     # Current user resources
     api.add_resource(
         CurrentUserRolesResource,
@@ -518,7 +577,7 @@ def register_permission_resources(api: Any) -> None:
         "/me/permissions",
         endpoint="current_user_permissions",
     )
-    
+
     # Initialize defaults
     api.add_resource(
         InitializeDefaultsResource,
