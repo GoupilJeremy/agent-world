@@ -6,27 +6,20 @@ These tests verify the connector interface without making real API calls.
 We mock the SDK/HTTP layer to test request formatting and response parsing.
 """
 
-import pytest
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
+import pytest
+
+from backend.services.connectors.anthropic_connector import AnthropicConnector
 from backend.services.connectors.base import (
     AuthenticationError,
-    BaseConnector,
-    ConnectorError,
     ConnectorResponse,
     ProviderUnavailableError,
     RateLimitError,
 )
-from backend.services.connectors.mistral import MistralConnector, MISTRAL_MODELS
-from backend.services.connectors.openai_connector import OpenAIConnector, OPENAI_MODELS
-from backend.services.connectors.anthropic_connector import (
-    AnthropicConnector,
-    ANTHROPIC_MODELS,
-)
-from backend.services.connectors.openai_compatible import (
-    OpenAICompatibleConnector,
-    PROVIDER_PROFILES,
-)
+from backend.services.connectors.mistral import MistralConnector
+from backend.services.connectors.openai_compatible import OpenAICompatibleConnector
+from backend.services.connectors.openai_connector import OpenAIConnector
 
 
 class TestConnectorResponse:

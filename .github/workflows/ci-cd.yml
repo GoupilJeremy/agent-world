@@ -47,7 +47,7 @@ jobs:
 
       - name: Run flake8 linting
         run: |
-          flake8 backend/ tests/ --max-line-length=88 --extend-ignore=E203
+          flake8 backend/ tests/
 
       - name: Run mypy type checking
         run: |

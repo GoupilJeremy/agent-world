@@ -10,8 +10,8 @@ avec l'API Mistral.  Supporte les modèles Mistral tiny à large
 et les variantes open-source (open-mistral-nemo, codestral).
 """
 
-import os
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 from .base import (
@@ -81,9 +81,7 @@ class MistralConnector(BaseConnector):
         except ImportError:
             # Fallback: use httpx directly
             self._client = None
-            self._logger.info(
-                "mistralai SDK not installed — using httpx fallback"
-            )
+            self._logger.info("mistralai SDK not installed — using httpx fallback")
 
         return self._client
 
@@ -125,9 +123,13 @@ class MistralConnector(BaseConnector):
         client = self._get_client()
 
         if client is not None:
-            return self._chat_with_sdk(client, messages, model, max_tokens, temperature, **kwargs)
+            return self._chat_with_sdk(
+                client, messages, model, max_tokens, temperature, **kwargs
+            )
         else:
-            return self._chat_with_httpx(messages, model, max_tokens, temperature, **kwargs)
+            return self._chat_with_httpx(
+                messages, model, max_tokens, temperature, **kwargs
+            )
 
     def list_models(self) -> List[str]:
         """Return supported Mistral model identifiers."""

@@ -22,16 +22,9 @@ from flask import current_app, request
 from flask_restful import Resource
 
 from ..models.base import db
-from ..services.audit_service import (
-    AuditError,
-    AuditLogNotFoundError,
-    AuditService,
-)
+from ..services.audit_service import AuditError, AuditLogNotFoundError, AuditService
 from ..services.auth_service import AuthenticationError, AuthService
-from ..services.permission_service import (
-    PermissionDeniedError,
-    PermissionService,
-)
+from ..services.permission_service import PermissionDeniedError, PermissionService
 
 NO_STORE_HEADERS = {
     "Cache-Control": "no-store, max-age=0",
@@ -73,7 +66,10 @@ def audit_errors(function: Callable[..., Any]) -> Callable[..., Any]:
             if exc.status_code == 401:
                 headers["WWW-Authenticate"] = "Bearer"
             return _response(
-                {"error": exc.args[0] if exc.args else "Audit error", "code": exc.error_code},
+                {
+                    "error": exc.args[0] if exc.args else "Audit error",
+                    "code": exc.error_code,
+                },
                 exc.status_code,
                 headers,
             )
@@ -93,7 +89,10 @@ def audit_errors(function: Callable[..., Any]) -> Callable[..., Any]:
             if exc.status_code == 401:
                 headers["WWW-Authenticate"] = "Bearer"
             return _response(
-                {"error": exc.args[0] if exc.args else "Permission denied", "code": exc.error_code},
+                {
+                    "error": exc.args[0] if exc.args else "Permission denied",
+                    "code": exc.error_code,
+                },
                 exc.status_code,
                 headers,
             )
@@ -117,7 +116,9 @@ def require_admin(f: Callable[..., Any]) -> Callable[..., Any]:
     def wrapped(*args: Any, **kwargs: Any) -> Any:
         user = get_current_user()
         if not _permission_service().is_admin(user.id):
-            raise PermissionDeniedError("Admin privileges required for audit operations")
+            raise PermissionDeniedError(
+                "Admin privileges required for audit operations"
+            )
         return f(*args, **kwargs)
 
     return wrapped
@@ -138,6 +139,7 @@ def require_audit_access(f: Callable[..., Any]) -> Callable[..., Any]:
 
 
 # ==================== Audit Log Resources ====================
+
 
 class AuditLogListResource(Resource):
     """List and search audit logs."""
@@ -160,6 +162,7 @@ class AuditLogListResource(Resource):
 
         # Convert date strings to datetime objects
         from datetime import datetime
+
         start_date_dt = None
         end_date_dt = None
 
@@ -206,13 +209,15 @@ class AuditLogListResource(Resource):
             )
             total = len(total)
 
-        return _response({
-            "logs": [log.to_dict() for log in logs],
-            "count": len(logs),
-            "total": total,
-            "limit": limit,
-            "offset": offset,
-        })
+        return _response(
+            {
+                "logs": [log.to_dict() for log in logs],
+                "count": len(logs),
+                "total": total,
+                "limit": limit,
+                "offset": offset,
+            }
+        )
 
 
 class AuditLogResource(Resource):
@@ -235,10 +240,12 @@ class AuditLogRecentResource(Resource):
         """Get the most recent audit logs."""
         limit = request.args.get("limit", 100, type=int)
         logs = _audit_service().get_recent_logs(limit=limit)
-        return _response({
-            "logs": [log.to_dict() for log in logs],
-            "count": len(logs),
-        })
+        return _response(
+            {
+                "logs": [log.to_dict() for log in logs],
+                "count": len(logs),
+            }
+        )
 
 
 class AuditLogUserResource(Resource):
@@ -250,11 +257,13 @@ class AuditLogUserResource(Resource):
         """Get audit logs for a specific user."""
         limit = request.args.get("limit", 100, type=int)
         logs = _audit_service().get_logs_by_user(user_id, limit=limit)
-        return _response({
-            "user_id": user_id,
-            "logs": [log.to_dict() for log in logs],
-            "count": len(logs),
-        })
+        return _response(
+            {
+                "user_id": user_id,
+                "logs": [log.to_dict() for log in logs],
+                "count": len(logs),
+            }
+        )
 
 
 class AuditLogActionResource(Resource):
@@ -266,14 +275,17 @@ class AuditLogActionResource(Resource):
         """Get audit logs for a specific action."""
         limit = request.args.get("limit", 100, type=int)
         logs = _audit_service().get_logs_by_action(action, limit=limit)
-        return _response({
-            "action": action,
-            "logs": [log.to_dict() for log in logs],
-            "count": len(logs),
-        })
+        return _response(
+            {
+                "action": action,
+                "logs": [log.to_dict() for log in logs],
+                "count": len(logs),
+            }
+        )
 
 
 # ==================== Audit Statistics Resources ====================
+
 
 class AuditStatisticsResource(Resource):
     """Get audit statistics."""
@@ -287,6 +299,7 @@ class AuditStatisticsResource(Resource):
 
 
 # ==================== Audit Export Resources ====================
+
 
 class AuditExportResource(Resource):
     """Export audit logs to JSON or CSV format."""
@@ -304,6 +317,7 @@ class AuditExportResource(Resource):
 
         # Convert date strings to datetime objects
         from datetime import datetime
+
         start_date_dt = None
         end_date_dt = None
 
@@ -352,6 +366,7 @@ class AuditExportResource(Resource):
 
 # ==================== Audit Cleanup Resources ====================
 
+
 class AuditCleanupResource(Resource):
     """Clean up old audit logs."""
 
@@ -361,11 +376,13 @@ class AuditCleanupResource(Resource):
         """Clear old audit logs."""
         days = request.args.get("days", 90, type=int)
         deleted_count = _audit_service().clear_old_logs(days=days)
-        return _response({
-            "message": f"Cleared {deleted_count} old audit logs",
-            "days": days,
-            "deleted_count": deleted_count,
-        })
+        return _response(
+            {
+                "message": f"Cleared {deleted_count} old audit logs",
+                "days": days,
+                "deleted_count": deleted_count,
+            }
+        )
 
 
 class AuditClearAllResource(Resource):
@@ -376,14 +393,17 @@ class AuditClearAllResource(Resource):
     def delete(self) -> tuple[Any, int, dict[str, str]]:
         """Clear ALL audit logs. This is a dangerous operation."""
         deleted_count = _audit_service().clear_all_logs()
-        return _response({
-            "message": f"Cleared ALL {deleted_count} audit logs",
-            "deleted_count": deleted_count,
-            "warning": "All audit logs have been permanently deleted",
-        })
+        return _response(
+            {
+                "message": f"Cleared ALL {deleted_count} audit logs",
+                "deleted_count": deleted_count,
+                "warning": "All audit logs have been permanently deleted",
+            }
+        )
 
 
 # ==================== Audit Actions Resource ====================
+
 
 class AuditActionsResource(Resource):
     """Get list of all available audit actions."""
@@ -393,11 +413,14 @@ class AuditActionsResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get all available audit actions from AuditAction enum."""
         from ..models.audit_log import AuditAction
+
         actions = AuditAction.get_all_values()
-        return _response({
-            "actions": sorted(actions),
-            "count": len(actions),
-        })
+        return _response(
+            {
+                "actions": sorted(actions),
+                "count": len(actions),
+            }
+        )
 
 
 class AuditResourceTypesResource(Resource):
@@ -408,14 +431,18 @@ class AuditResourceTypesResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get all available resource types from AuditResourceType enum."""
         from ..models.audit_log import AuditResourceType
+
         resource_types = AuditResourceType.__members__.keys()
-        return _response({
-            "resource_types": sorted(resource_types),
-            "count": len(resource_types),
-        })
+        return _response(
+            {
+                "resource_types": sorted(resource_types),
+                "count": len(resource_types),
+            }
+        )
 
 
 # ==================== Register Audit Resources ====================
+
 
 def register_audit_resources(api: Any) -> None:
     """Register the audit API resources."""

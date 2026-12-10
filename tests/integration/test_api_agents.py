@@ -45,7 +45,7 @@ class TestAgentsAPI:
         response = client.get("/api/agents")
 
         assert response.status_code == 200
-        assert response.get_json() == []
+        assert response.get_json()["items"] == []
 
     def test_create_agent(self, client):
         """Test creating a new agent."""
@@ -101,7 +101,7 @@ class TestAgentsAPI:
         assert response.status_code == 200
 
         data = response.get_json()
-        assert len(data) == 3
+        assert len(data["items"]) == 3
 
     def test_get_agent(self, client):
         """Test getting a specific agent."""
@@ -272,9 +272,7 @@ class TestAgentsAPI:
         assert preview.status_code == 200
         assert "Mock response" in preview.get_json()["html"]
 
-    def test_run_agent_rejects_invalid_save_options_before_execution(
-        self, app, client
-    ):
+    def test_run_agent_rejects_invalid_save_options_before_execution(self, app, client):
         """Invalid file options never trigger the expensive execution."""
 
         create_response = client.post(

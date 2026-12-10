@@ -15,7 +15,7 @@ import sqlalchemy as sa
 
 # revision identifiers
 revision = "20260826_0005"
-down_revision = "20260826_0004_epic8_performance"
+down_revision = "20260826_0004"
 branch_labels = None
 depends_on = None
 
