@@ -47,7 +47,7 @@ jobs:
 
       - name: Run all tests with coverage
         run: |
-          pytest tests/ -v --cov=backend --cov-report=xml --cov-report=html --cov-fail-under=30
+          pytest -v --cov=backend --cov-report=xml --cov-report=html --cov-fail-under=60
 
       - name: Comment coverage on PR
         uses: py-cov-action/python-coverage-comment-action@v3

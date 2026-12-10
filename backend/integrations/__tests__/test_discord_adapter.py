@@ -58,7 +58,7 @@ def discord_adapter_with_bot_token():
         integration_type=IntegrationType.DISCORD,
         name="Test Discord",
         credentials=IntegrationCredentials(
-            api_key="fake-discord-bot-token",  # Bot token format
+            api_key="MTIzNDU2Nzg5MDEyMzQ1Njc4.faketoken",  # Bot token format (M prefix)
         ),
     )
     adapter = DiscordIntegrationAdapter(config)
@@ -177,7 +177,7 @@ class TestDiscordIntegrationAdapter:
 
         assert "Authorization" in headers
         # Bot tokens should use "Bot " prefix
-        assert headers["Authorization"] == "Bot fake-discord-bot-token"
+        assert headers["Authorization"] == "Bot MTIzNDU2Nzg5MDEyMzQ1Njc4.faketoken"
 
     def test_get_auth_headers_no_credentials(self, discord_adapter_no_creds):
         """Test getting auth headers without credentials."""

@@ -58,7 +58,7 @@ def slack_adapter_with_bot_token():
         integration_type=IntegrationType.SLACK,
         name="Test Slack",
         credentials=IntegrationCredentials(
-            api_key="fake-slack-bot-token",
+            api_key="xoxb-fake-slack-bot-token",
         ),
     )
     adapter = SlackIntegrationAdapter(config)

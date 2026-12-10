@@ -14,6 +14,7 @@ from .files import register_resources as register_file_resources
 from .gdpr import register_gdpr_resources
 from .history import register_history_resources
 from .invitations import register_resources as register_invitation_resources
+from .models import register_model_resources
 from .notifications import register_resources as register_notification_resources
 from .performance import performance_bp, register_performance_resources
 from .permissions import register_permission_resources
@@ -58,6 +59,8 @@ def register_resources(api):
     register_permission_resources(api)
     # Encryption resources (Épic 10 - US-067)
     register_encryption_resources(api)
+    # Model registry and quota resources (Épic 11 - US-074/075)
+    register_model_resources(api)
     # Audit resources (Épic 10 - US-068)
     register_audit_resources(api)
     # GDPR resources (Épic 10 - US-069)

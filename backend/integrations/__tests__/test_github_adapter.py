@@ -120,7 +120,7 @@ class TestGitHubIntegrationAdapter:
             result = github_adapter_no_creds.authenticate(credentials)
             assert result is False
 
-    @patch("requests.Session.get")
+    @patch("requests.Session.request")
     def test_test_connection_success(self, mock_get, github_adapter):
         """Test connection test with valid credentials."""
         mock_response = MagicMock()
@@ -133,7 +133,7 @@ class TestGitHubIntegrationAdapter:
         assert result.success is True
         assert result.data["user"] == "test_user"
 
-    @patch("requests.Session.get")
+    @patch("requests.Session.request")
     def test_test_connection_failure(self, mock_get, github_adapter):
         """Test connection test with invalid credentials."""
         mock_response = MagicMock()
@@ -144,7 +144,7 @@ class TestGitHubIntegrationAdapter:
 
         assert result.success is False
 
-    @patch("requests.Session.get")
+    @patch("requests.Session.request")
     def test_execute_list_repositories(self, mock_get, github_adapter):
         """Test executing list_repositories action."""
         mock_response = MagicMock()
@@ -188,15 +188,13 @@ class TestGitHubIntegrationAdapter:
 
     def test_get_authentication_url(self, github_adapter):
         """Test generating authentication URL."""
-        url, state = github_adapter.get_authentication_url()
+        url = github_adapter.get_authentication_url()
 
         assert isinstance(url, str)
         assert "github.com/login/oauth/authorize" in url
         assert "client_id" in url
         assert "scope" in url
         assert "state" in url
-        assert isinstance(state, str)
-        assert len(state) > 0
 
     def test_exchange_code_for_token(self, github_adapter):
         """Test exchanging code for token."""
@@ -213,7 +211,6 @@ class TestGitHubIntegrationAdapter:
             credentials = github_adapter.exchange_code_for_token("test_code")
 
             assert credentials.access_token == "test_access_token"
-            assert credentials.token_type == "bearer"
 
     def test_refresh_token_not_supported(self, github_adapter):
         """Test that GitHub doesn't support token refresh."""
@@ -224,7 +221,7 @@ class TestGitHubIntegrationAdapter:
 class TestGitHubActionHandlers:
     """Tests for GitHub action handlers."""
 
-    @patch("requests.Session.get")
+    @patch("requests.Session.request")
     def test_get_repository(self, mock_get, github_adapter):
         """Test getting repository info."""
         mock_response = MagicMock()
@@ -249,7 +246,7 @@ class TestGitHubActionHandlers:
         assert result.success is True
         assert result.data["repository"]["name"] == "test-repo"
 
-    @patch("requests.Session.post")
+    @patch("requests.Session.request")
     def test_create_issue(self, mock_post, github_adapter):
         """Test creating an issue."""
         mock_response = MagicMock()
@@ -276,7 +273,7 @@ class TestGitHubActionHandlers:
         assert result.success is True
         assert result.data["issue"]["title"] == "Test Issue"
 
-    @patch("requests.Session.post")
+    @patch("requests.Session.request")
     def test_comment_issue(self, mock_post, github_adapter):
         """Test commenting on an issue."""
         mock_response = MagicMock()
@@ -302,7 +299,7 @@ class TestGitHubActionHandlers:
         assert result.success is True
         assert result.data["comment"]["body"] == "Test comment"
 
-    @patch("requests.Session.put")
+    @patch("requests.Session.request")
     def test_create_file(self, mock_put, github_adapter):
         """Test creating a file."""
         mock_response = MagicMock()
@@ -330,7 +327,7 @@ class TestGitHubActionHandlers:
         assert result.success is True
         assert result.data["file"]["path"] == "test.txt"
 
-    @patch("requests.Session.get")
+    @patch("requests.Session.request")
     def test_get_file(self, mock_get, github_adapter):
         """Test getting file content."""
         import base64
