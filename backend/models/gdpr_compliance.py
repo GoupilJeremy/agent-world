@@ -507,6 +507,7 @@ class PersonalDataLog(BaseModel):
         data_description: str,
         requested_by: Optional[int] = None,
         request_purpose: Optional[str] = None,
+        legal_basis: Optional[str] = None,
     ) -> "PersonalDataLog":
         """Log personal data access."""
         log_entry = cls(
@@ -516,7 +517,7 @@ class PersonalDataLog(BaseModel):
             data_description=data_description,
             requested_by=requested_by,
             request_purpose=request_purpose,
-            legal_basis="legitimate_interest",
+            legal_basis=legal_basis or "legitimate_interest",
         )
         db.session.add(log_entry)
         db.session.commit()

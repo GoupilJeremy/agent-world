@@ -129,7 +129,7 @@ class GDPRService:
             raise GDPRNotFoundError(f"User with ID {user_id} not found")
 
         # Check user age (if birth date is available)
-        if user.date_of_birth:
+        if getattr(user, "date_of_birth", None):
             age = self.calculate_age(user.date_of_birth)
             if age < self.CONSENT_AGE:
                 raise GDPRConsentError(
@@ -580,7 +580,7 @@ class GDPRService:
 
         # Build comprehensive data export
         data = {
-            "user": user.to_dict(include_sensitive=True),
+            "user": user.to_dict(),
             "consents": [c.to_dict() for c in GDPRConsent.get_by_user(user_id)],
             "requests": [r.to_dict() for r in DataSubjectRequest.get_by_user(user_id)],
         }
@@ -615,7 +615,7 @@ class GDPRService:
         try:
             from ..models.agent import Agent
 
-            agents = Agent.query.filter_by(user_id=user_id).all()
+            agents = Agent.query.filter_by(created_by=user_id).all()
             return [agent.to_dict() for agent in agents]
         except ImportError:
             return []
@@ -625,7 +625,7 @@ class GDPRService:
         try:
             from ..models.project import Project
 
-            projects = Project.query.filter_by(owner_id=user_id).all()
+            projects = Project.query.filter_by(created_by=user_id).all()
             return [project.to_dict() for project in projects]
         except ImportError:
             return []
@@ -635,7 +635,7 @@ class GDPRService:
         try:
             from ..models.generated_file import GeneratedFile
 
-            files = GeneratedFile.query.filter_by(user_id=user_id).all()
+            files = GeneratedFile.query.filter_by(created_by=user_id).all()
             return [file.to_dict() for file in files]
         except ImportError:
             return []
@@ -645,7 +645,7 @@ class GDPRService:
         try:
             from ..models.template import Template
 
-            templates = Template.query.filter_by(creator_id=user_id).all()
+            templates = Template.query.filter_by(created_by=user_id).all()
             return [template.to_dict() for template in templates]
         except ImportError:
             return []
@@ -655,7 +655,7 @@ class GDPRService:
         try:
             from ..models.workflow import Workflow
 
-            workflows = Workflow.query.filter_by(user_id=user_id).all()
+            workflows = Workflow.query.filter_by(created_by=user_id).all()
             return [workflow.to_dict() for workflow in workflows]
         except ImportError:
             return []
@@ -711,7 +711,7 @@ class GDPRService:
             try:
                 from ..models.agent import Agent
 
-                count = Agent.query.filter_by(user_id=user_id).delete()
+                count = Agent.query.filter_by(created_by=user_id).delete()
                 deleted_count += count
             except ImportError:
                 pass
@@ -720,7 +720,7 @@ class GDPRService:
             try:
                 from ..models.project import Project
 
-                count = Project.query.filter_by(owner_id=user_id).delete()
+                count = Project.query.filter_by(created_by=user_id).delete()
                 deleted_count += count
             except ImportError:
                 pass
@@ -729,7 +729,7 @@ class GDPRService:
             try:
                 from ..models.generated_file import GeneratedFile
 
-                count = GeneratedFile.query.filter_by(user_id=user_id).delete()
+                count = GeneratedFile.query.filter_by(created_by=user_id).delete()
                 deleted_count += count
             except ImportError:
                 pass
@@ -738,7 +738,7 @@ class GDPRService:
             try:
                 from ..models.template import Template
 
-                count = Template.query.filter_by(creator_id=user_id).delete()
+                count = Template.query.filter_by(created_by=user_id).delete()
                 deleted_count += count
             except ImportError:
                 pass
@@ -747,7 +747,7 @@ class GDPRService:
             try:
                 from ..models.workflow import Workflow
 
-                count = Workflow.query.filter_by(user_id=user_id).delete()
+                count = Workflow.query.filter_by(created_by=user_id).delete()
                 deleted_count += count
             except ImportError:
                 pass
@@ -893,7 +893,7 @@ class GDPRService:
 
         # Check age
         age = None
-        if user.date_of_birth:
+        if getattr(user, "date_of_birth", None):
             age = self.calculate_age(user.date_of_birth)
 
         # Check required consents
@@ -1031,3 +1031,8 @@ class GDPRService:
             return 0
         delta = deadline - datetime.utcnow()
         return delta.days
+
+
+def calculate_days_remaining(deadline: datetime) -> int:
+    """Module-level alias used by DataSubjectRequest.to_dict."""
+    return GDPRService.calculate_days_remaining(deadline)
