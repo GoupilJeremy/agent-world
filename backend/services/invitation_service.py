@@ -15,14 +15,17 @@ from typing import Optional
 
 from flask import current_app
 
+from ..models.base import db
 from ..models.invitation import Invitation, InvitationStatus
 from ..models.project import Project
+from ..models.project_member import ProjectMember
 from ..models.user import User
 from .email_service import EmailService
 
 
 class InvitationError(Exception):
     """Exception levée en cas d'erreur liée aux invitations."""
+
     pass
 
 
@@ -140,7 +143,9 @@ class InvitationService:
 
         # Récupérer le projet et le créateur
         project = Project.get_by_id(invitation.project_id)
-        creator = User.get_by_id(invitation.created_by) if invitation.created_by else None
+        creator = (
+            User.get_by_id(invitation.created_by) if invitation.created_by else None
+        )
 
         # Construire le sujet et le contenu de l'email
         subject = f"Invitation à rejoindre le projet {project.name}"
@@ -214,8 +219,12 @@ L'équipe Agent World
         # Marquer l'invitation comme acceptée
         invitation.accept()
 
-        # TODO: Créer la relation user-project-role (à implémenter avec US-041)
-        # Cela sera géré par le service de gestion des rôles
+        # Créer la relation user-project-role (US-041)
+        ProjectMember.create(
+            project_id=invitation.project_id,
+            user_id=user_id,
+            role=invitation.role,
+        )
 
         return invitation
 

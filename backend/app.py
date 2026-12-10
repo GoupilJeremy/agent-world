@@ -205,14 +205,19 @@ def create_app(config_class=Config):
     )
     attack_protection_service.init_app(app)
 
+    with app.app_context():
+        from .models.base import db as _db
+        tables_ready = _db.inspect(_db.engine).has_table("users")
+
     # Initialize default permissions and roles (EPIC 10 - US-066)
     with app.app_context():
-        permission_service.initialize_defaults()
+        if tables_ready:
+            permission_service.initialize_defaults()
     
     # Initialize encryption service (EPIC 10 - US-067)
     with app.app_context():
         from .models.encryption_key import EncryptionKey
-        if not EncryptionKey.get_active_key():
+        if tables_ready and not EncryptionKey.get_active_key():
             # Create and activate a default key if none exists
             key = encryption_service.create_and_store_key(
                 description="Default encryption key"

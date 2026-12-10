@@ -156,12 +156,12 @@
 **Description** : Ajouter des fonctionnalités de collaboration pour les équipes.
 **Priorité** : P2 (Could Have)
 **Heures Estimées** : ~40h
-**Statut** : ⏳ **À venir**
+**Statut** : 🔄 **En cours**
 
 | **ID**   | **Titre**                          | **Description**                                                                                     | **Estimation** | **Priorité** | **Statut** | **Critères d'Acceptation**                                                                                     |
 |----------|------------------------------------|-----------------------------------------------------------------------------------------------------|----------------|--------------|------------|-------------------------------------------------------------------------------------------------------------|
-| US-040   | Invitation d'utilisateurs          | Permettre aux utilisateurs d'inviter d'autres personnes à rejoindre un projet.                   | 5h             | P2           | ⏳ To Do    | ✅ Envoi d'invitations par email, ✅ Gestion des rôles (admin, membre).                          |
-| US-041   | Gestion des rôles                  | Définir des rôles avec des permissions spécifiques (ex: lecture seule, édition).                  | 6h             | P2           | ⏳ To Do    | ✅ 3+ rôles prédéfinis, ✅ Personnalisation des permissions.                                     |
+| US-040   | Invitation d'utilisateurs          | Permettre aux utilisateurs d'inviter d'autres personnes à rejoindre un projet.                   | 5h             | P2           | ✅ Done    | ✅ Envoi d'invitations par email, ✅ Gestion des rôles (admin, membre).                          |
+| US-041   | Gestion des rôles                  | Définir des rôles avec des permissions spécifiques (ex: lecture seule, édition).                  | 6h             | P2           | ✅ Done    | ✅ 3+ rôles prédéfinis, ✅ Personnalisation des permissions.                                     |
 | US-042   | Partage de projets                 | Partager un projet entier avec une équipe ou un utilisateur.                                    | 4h             | P2           | ⏳ Backlog | ✅ Liens de partage, ✅ Contrôle d'accès.                                                          |
 | US-043   | Commentaires sur les agents        | Permettre aux utilisateurs d'ajouter des commentaires sur les agents.                           | 5h             | P2           | ⏳ Backlog | ✅ Système de commentaires, ✅ Notifications pour les mentions.                                   |
 | US-044   | Historique des modifications       | Afficher l'historique des modifications apportées par chaque utilisateur.                       | 6h             | P2           | ⏳ Backlog | ✅ Journal des changements, ✅ Filtres par utilisateur.                                          |
@@ -320,8 +320,8 @@
 |----------|------------------------------------|----------------|---------------|------------|--------------|
 | US-035   | Import/Export de templates          | 4h             | -             | ⏳ To Do    | P1           |
 | US-036   | Personnalisation des templates     | 5h             | -             | ⏳ To Do    | P1           |
-| US-040   | Invitation d'utilisateurs          | 5h             | -             | ⏳ To Do    | P2           |
-| US-041   | Gestion des rôles                  | 6h             | -             | ⏳ To Do    | P2           |
+| US-040   | Invitation d'utilisateurs          | 5h             | -             | ✅ Done    | P2           |
+| US-041   | Gestion des rôles                  | 6h             | -             | ✅ Done    | P2           |
 | US-027   | Restauration de versions            | 5h             | -             | ⏳ Backlog | P1           |
 | US-028   | Comparaison de versions            | 6h             | -             | ⏳ Backlog | P1           |
 
@@ -339,8 +339,8 @@
 
 | **ID**   | **Titre**                          | **Estimation** | **Assigné à** | **Statut** | **Priorité** |
 |----------|------------------------------------|----------------|---------------|------------|--------------|
-| US-040   | Invitation d'utilisateurs          | 5h             | -             | ⏳ To Do    | P2           |
-| US-041   | Gestion des rôles                  | 6h             | -             | ⏳ To Do    | P2           |
+| US-040   | Invitation d'utilisateurs          | 5h             | -             | ✅ Done    | P2           |
+| US-041   | Gestion des rôles                  | 6h             | -             | ✅ Done    | P2           |
 | US-047   | Intégration GitHub                  | 8h             | -             | ✅ Done    | P2           |
 
 **Livrables** :
@@ -442,8 +442,8 @@
 | US-029   | Export de l'historique             | History         | 3h         | ✅ Done        |
 | US-030   | Recherche dans l'historique        | History         | 4h         | ✅ Done        |
 | US-032   | Statistiques d'utilisation         | History         | 4h         | ✅ Done        |
-| US-040   | Invitation d'utilisateurs          | Collaboration   | 5h         | ⏳ To Do        |
-| US-041   | Gestion des rôles                  | Collaboration   | 6h         | ⏳ To Do        |
+| US-040   | Invitation d'utilisateurs          | Collaboration   | 5h         | ✅ Done        |
+| US-041   | Gestion des rôles                  | Collaboration   | 6h         | ✅ Done        |
 | US-042   | Partage de projets                 | Collaboration   | 4h         | ⏳ Backlog      |
 | US-043   | Commentaires sur les agents        | Collaboration   | 5h         | ⏳ Backlog      |
 | US-044   | Historique des modifications       | Collaboration   | 6h         | ⏳ Backlog      |

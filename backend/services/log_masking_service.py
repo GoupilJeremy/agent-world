@@ -301,7 +301,7 @@ class LogMaskingService:
         # Also add to the logger itself
         logger_obj.addFilter(filter_obj)
         
-        logger.info(f"Configured log masking for logger: {logger_name or 'root'}")
+        logger_obj.info(f"Configured log masking for logger: {logger_name or 'root'}")
     
     def add_sensitive_field(self, field: str) -> None:
         """Add a field to the sensitive fields list."""

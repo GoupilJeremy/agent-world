@@ -10,6 +10,7 @@ US-059: Monitoring des performances
 
 from functools import wraps
 from time import time
+import os
 
 from flask import current_app, request
 from prometheus_client import (
@@ -28,8 +29,8 @@ PROMETHEUS_REGISTRY = CollectorRegistry()
 
 # Configuration du multiprocess mode pour Gunicorn/UWSGI
 # Cela permet de partager les métriques entre les workers
-if multiprocess.MultiprocessMode.needs_prometheus:
-    multiprocess.MultiprocessMode.use_prometheus(PROMETHEUS_REGISTRY)
+if os.environ.get("PROMETHEUS_MULTIPROC_DIR") or os.environ.get("prometheus_multiproc_dir"):
+    multiprocess.MultiProcessCollector(PROMETHEUS_REGISTRY)
 
 
 class PrometheusService:
@@ -42,6 +43,8 @@ class PrometheusService:
     - Histogram: Distribution de valeurs (latence, taille des réponses)
     """
     
+    _shared_metrics = {}
+
     def __init__(self, app=None):
         """
         Initialise le service Prometheus.
@@ -58,6 +61,10 @@ class PrometheusService:
     
     def _init_metrics(self):
         """Initialise toutes les métriques Prometheus."""
+
+        if PrometheusService._shared_metrics:
+            self.__dict__.update(PrometheusService._shared_metrics)
+            return
         
         # ========================================================================
         # Métriques HTTP (Flask)
@@ -224,6 +231,12 @@ class PrometheusService:
             ["cache_type"],
             registry=PROMETHEUS_REGISTRY,
         )
+
+        PrometheusService._shared_metrics = {
+            key: value
+            for key, value in self.__dict__.items()
+            if not key.startswith("_") and key != "app"
+        }
     
     def init_app(self, app):
         """

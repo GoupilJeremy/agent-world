@@ -14,6 +14,7 @@ from .history_notification import (
 )
 from .invitation import Invitation, InvitationStatus
 from .project import Project
+from .project_member import ProjectMember
 from .template import Template, TemplateVersion
 from .template_share import SharePermission, ShareToken
 from .user import User
@@ -37,6 +38,7 @@ __all__ = [
     "NotificationChannel",
     "NotificationType",
     "Project",
+    "ProjectMember",
     "Invitation",
     "InvitationStatus",
 ]
