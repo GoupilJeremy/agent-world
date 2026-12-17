@@ -14,7 +14,7 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from ..models.benchmark_result import BenchmarkResult
-from .connectors.base import ConnectorError, ConnectorResponse
+from .connectors.base import ConnectorError
 from .model_registry import ModelRegistry, get_model_registry
 
 logger = logging.getLogger(__name__)
@@ -117,12 +117,22 @@ class BenchmarkService:
         for run_id in run_ids:
             results = BenchmarkResult.get_by_run_id(run_id)
             if results:
-                runs.append({
-                    "run_id": run_id,
-                    "models_tested": len(results),
-                    "prompt_preview": results[0].prompt[:100] + "..." if len(results[0].prompt) > 100 else results[0].prompt,
-                    "created_at": results[0].created_at.isoformat() if results[0].created_at else None,
-                })
+                runs.append(
+                    {
+                        "run_id": run_id,
+                        "models_tested": len(results),
+                        "prompt_preview": (
+                            results[0].prompt[:100] + "..."
+                            if len(results[0].prompt) > 100
+                            else results[0].prompt
+                        ),
+                        "created_at": (
+                            results[0].created_at.isoformat()
+                            if results[0].created_at
+                            else None
+                        ),
+                    }
+                )
         return runs
 
     # ------------------------------------------------------------------
@@ -247,15 +257,27 @@ class BenchmarkService:
 
         return {
             "by_latency": [
-                {"rank": i + 1, "model_id": r["model_id"], "latency_ms": r.get("latency_ms")}
+                {
+                    "rank": i + 1,
+                    "model_id": r["model_id"],
+                    "latency_ms": r.get("latency_ms"),
+                }
                 for i, r in enumerate(by_latency)
             ],
             "by_cost": [
-                {"rank": i + 1, "model_id": r["model_id"], "cost_usd": r.get("cost_usd")}
+                {
+                    "rank": i + 1,
+                    "model_id": r["model_id"],
+                    "cost_usd": r.get("cost_usd"),
+                }
                 for i, r in enumerate(by_cost)
             ],
             "by_output_tokens": [
-                {"rank": i + 1, "model_id": r["model_id"], "tokens_output": r.get("tokens_output")}
+                {
+                    "rank": i + 1,
+                    "model_id": r["model_id"],
+                    "tokens_output": r.get("tokens_output"),
+                }
                 for i, r in enumerate(by_tokens)
             ],
         }

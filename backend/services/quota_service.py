@@ -261,9 +261,7 @@ class QuotaService:
     # Usage reporting
     # ------------------------------------------------------------------
 
-    def get_usage_summary(
-        self, user_id: int, period: str = "month"
-    ) -> UsageSummary:
+    def get_usage_summary(self, user_id: int, period: str = "month") -> UsageSummary:
         """Get aggregated usage summary for a user.
 
         Args:
@@ -280,13 +278,10 @@ class QuotaService:
         else:
             since = datetime.utcnow() - timedelta(days=30)
 
-        logs = (
-            ModelUsageLog.query.filter(
-                ModelUsageLog.user_id == user_id,
-                ModelUsageLog.created_at >= since,
-            )
-            .all()
-        )
+        logs = ModelUsageLog.query.filter(
+            ModelUsageLog.user_id == user_id,
+            ModelUsageLog.created_at >= since,
+        ).all()
 
         total_tokens = 0
         total_cost = 0.0
@@ -327,9 +322,7 @@ class QuotaService:
         quotas = ModelQuota.get_all_for_user(user_id)
         return [q.to_dict() for q in quotas]
 
-    def get_usage_history(
-        self, user_id: int, limit: int = 100
-    ) -> List[Dict[str, Any]]:
+    def get_usage_history(self, user_id: int, limit: int = 100) -> List[Dict[str, Any]]:
         """Get detailed usage history for a user.
 
         Returns:

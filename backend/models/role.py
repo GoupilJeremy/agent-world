@@ -12,7 +12,6 @@ from datetime import datetime
 from typing import List, Optional
 
 from .base import BaseModel, db
-from .permission import role_permissions
 
 
 class Role(BaseModel):
@@ -36,9 +35,7 @@ class Role(BaseModel):
     description = db.Column(db.String(255), nullable=True)
     is_default = db.Column(db.Boolean, nullable=False, default=False)
     is_system = db.Column(db.Boolean, nullable=False, default=False)
-    created_at = db.Column(
-        db.DateTime, nullable=False, default=datetime.utcnow
-    )
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(
         db.DateTime,
         nullable=False,

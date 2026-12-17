@@ -41,9 +41,7 @@ class TwoFactorAuth(BaseModel):
     secret_key = db.Column(db.String(255), nullable=False)  # Encrypted TOTP secret
     is_enabled = db.Column(db.Boolean, nullable=False, default=False)
     recovery_codes = db.Column(db.Text, nullable=True)  # Encrypted JSON array of codes
-    created_at = db.Column(
-        db.DateTime, nullable=False, default=datetime.utcnow
-    )
+    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     updated_at = db.Column(
         db.DateTime,
         nullable=False,
@@ -87,6 +85,7 @@ class TwoFactorAuth(BaseModel):
         if codes is None:
             return None
         import json
+
         return json.dumps(codes)
 
     @staticmethod
@@ -95,6 +94,7 @@ class TwoFactorAuth(BaseModel):
         if serialized is None:
             return []
         import json
+
         return json.loads(serialized)
 
     @property

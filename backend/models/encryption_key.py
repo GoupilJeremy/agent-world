@@ -17,7 +17,7 @@ from .base import BaseModel, db
 class EncryptionKey(BaseModel):
     """
     Model for storing encryption keys in the database.
-    
+
     Each key has:
     - A unique identifier
     - The encrypted key material (encrypted with a master key)
@@ -25,19 +25,23 @@ class EncryptionKey(BaseModel):
     - A version number
     - A flag indicating if it's the current active key
     """
-    
+
     __tablename__ = "encryption_keys"
-    
+
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    key_id = db.Column(db.String(64), nullable=False, unique=True)  # Unique identifier for the key
-    encrypted_key = db.Column(db.Text, nullable=False)  # The actual encryption key, encrypted with master key
+    key_id = db.Column(
+        db.String(64), nullable=False, unique=True
+    )  # Unique identifier for the key
+    encrypted_key = db.Column(
+        db.Text, nullable=False
+    )  # The actual encryption key, encrypted with master key
     is_active = db.Column(db.Boolean, nullable=False, default=False)
     version = db.Column(db.Integer, nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     expires_at = db.Column(db.DateTime, nullable=True)
     rotated_at = db.Column(db.DateTime, nullable=True)
     description = db.Column(db.String(255), nullable=True)
-    
+
     def __init__(
         self,
         key_id: str,
@@ -53,10 +57,10 @@ class EncryptionKey(BaseModel):
         self.version = version
         self.expires_at = expires_at
         self.description = description
-    
+
     def __repr__(self) -> str:
         return f"<EncryptionKey(id={self.id}, key_id={self.key_id[:8]}..., version={self.version}, is_active={self.is_active})>"
-    
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary (without the encrypted key)."""
         return {
@@ -69,22 +73,22 @@ class EncryptionKey(BaseModel):
             "rotated_at": self.rotated_at.isoformat() if self.rotated_at else None,
             "description": self.description,
         }
-    
+
     @classmethod
     def get_active_key(cls) -> Optional["EncryptionKey"]:
         """Get the currently active encryption key."""
         return cls.query.filter_by(is_active=True).first()
-    
+
     @classmethod
     def get_by_key_id(cls, key_id: str) -> Optional["EncryptionKey"]:
         """Get an encryption key by its key_id."""
         return cls.query.filter_by(key_id=key_id).first()
-    
+
     @classmethod
     def get_all_versions(cls) -> List["EncryptionKey"]:
         """Get all encryption keys, ordered by version."""
         return cls.query.order_by(cls.version.desc()).all()
-    
+
     @classmethod
     def deactivate_all(cls) -> None:
         """Deactivate all encryption keys."""

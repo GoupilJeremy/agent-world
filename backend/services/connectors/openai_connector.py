@@ -9,8 +9,8 @@ Connecteur utilisant le SDK officiel ``openai`` pour interagir
 avec l'API OpenAI.  Supporte GPT-3.5, GPT-4, GPT-4o et leurs variantes.
 """
 
-import os
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 from .base import (

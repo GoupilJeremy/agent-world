@@ -11,6 +11,7 @@ Ce fichier contient toutes les configurations pour les différents environnement
 
 import os
 
+from cryptography.fernet import Fernet
 from dotenv import load_dotenv
 
 # Charger les variables d'environnement
@@ -98,9 +99,13 @@ class Config:
         "yes",
         "on",
     }
-    COMPRESSION_DEFAULT_FORMAT = os.environ.get("COMPRESSION_DEFAULT_FORMAT", "gzip").lower()
+    COMPRESSION_DEFAULT_FORMAT = os.environ.get(
+        "COMPRESSION_DEFAULT_FORMAT", "gzip"
+    ).lower()
     COMPRESSION_LEVEL = int(os.environ.get("COMPRESSION_LEVEL", "6"))
-    COMPRESSION_KEEP_ORIGINAL = os.environ.get("COMPRESSION_KEEP_ORIGINAL", "true").lower() in {
+    COMPRESSION_KEEP_ORIGINAL = os.environ.get(
+        "COMPRESSION_KEEP_ORIGINAL", "true"
+    ).lower() in {
         "1",
         "true",
         "yes",
@@ -113,10 +118,11 @@ class Config:
 
     # Two-Factor Authentication settings (Épic 10 - US-065)
     # Encryption key for 2FA secrets and recovery codes
-    # Generate with: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-    TWO_FACTOR_ENCRYPTION_KEY = os.environ.get(
-        "TWO_FACTOR_ENCRYPTION_KEY",
-        "YOUR-2FA-ENCRYPTION-KEY-GENERATE-IN-PRODUCTION",
+    # In production, always set TWO_FACTOR_ENCRYPTION_KEY explicitly:
+    # python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+    # When unset, a random dev/test key is generated so the app still boots.
+    TWO_FACTOR_ENCRYPTION_KEY = os.environ.get("TWO_FACTOR_ENCRYPTION_KEY") or (
+        Fernet.generate_key().decode()
     )
     TWO_FACTOR_ISSUER = os.environ.get("TWO_FACTOR_ISSUER", "Agent World")
 

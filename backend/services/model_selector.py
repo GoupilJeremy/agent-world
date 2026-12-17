@@ -11,7 +11,7 @@ basées sur le coût, la vitesse, la qualité ou un compromis équilibré.
 
 import logging
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 
 from .model_registry import ModelInfo, ModelRegistry
 
@@ -165,7 +165,9 @@ class ModelSelector:
         def score(m: ModelInfo) -> float:
             cost_norm = 1.0 - (m.cost_per_1k_output / (max_cost + 1e-9))
             quality_norm = m.priority / max_priority
-            provider_bonus = 0.5 if preferred_provider and m.provider == preferred_provider else 0.0
+            provider_bonus = (
+                0.5 if preferred_provider and m.provider == preferred_provider else 0.0
+            )
             return cost_norm * 0.4 + quality_norm * 0.4 + provider_bonus * 0.2
 
         return max(candidates, key=score)

@@ -14,6 +14,7 @@ Ces endpoints permettent aux utilisateurs et administrateurs de:
 
 from __future__ import annotations
 
+from datetime import datetime
 from functools import wraps
 from typing import Any, Callable
 
@@ -21,13 +22,7 @@ from flask import current_app, request
 from flask_restful import Resource
 
 from ..models.base import db
-from ..models.gdpr_compliance import (
-    ConsentType,
-    DataSubjectRequest,
-    GDPRConsent,
-    PrivacyPolicyVersion,
-    RequestType,
-)
+from ..models.gdpr_compliance import ConsentType, DataSubjectRequest, RequestType
 from ..models.user import User
 from ..services.audit_service import AuditAction, AuditResourceType
 from ..services.auth_service import AuthenticationError, AuthService
@@ -39,10 +34,7 @@ from ..services.gdpr_service import (
     GDPRRequestError,
     GDPRService,
 )
-from ..services.permission_service import (
-    PermissionDeniedError,
-    PermissionService,
-)
+from ..services.permission_service import PermissionDeniedError, PermissionService
 
 NO_STORE_HEADERS = {
     "Cache-Control": "no-store, max-age=0",
@@ -82,13 +74,21 @@ def gdpr_errors(function: Callable[..., Any]) -> Callable[..., Any]:
     def wrapped(*args: Any, **kwargs: Any) -> Any:
         try:
             return function(*args, **kwargs)
-        except (GDPRError, GDPRConsentError, GDPRRequestError, GDPRNotFoundError) as exc:
+        except (
+            GDPRError,
+            GDPRConsentError,
+            GDPRRequestError,
+            GDPRNotFoundError,
+        ) as exc:
             db.session.rollback()
             headers = dict(NO_STORE_HEADERS)
             if exc.status_code == 401:
                 headers["WWW-Authenticate"] = "Bearer"
             return _response(
-                {"error": exc.args[0] if exc.args else "GDPR error", "code": exc.error_code},
+                {
+                    "error": exc.args[0] if exc.args else "GDPR error",
+                    "code": exc.error_code,
+                },
                 exc.status_code,
                 headers,
             )
@@ -108,7 +108,10 @@ def gdpr_errors(function: Callable[..., Any]) -> Callable[..., Any]:
             if exc.status_code == 401:
                 headers["WWW-Authenticate"] = "Bearer"
             return _response(
-                {"error": exc.args[0] if exc.args else "Permission denied", "code": exc.error_code},
+                {
+                    "error": exc.args[0] if exc.args else "Permission denied",
+                    "code": exc.error_code,
+                },
                 exc.status_code,
                 headers,
             )
@@ -147,6 +150,7 @@ def require_gdpr_admin(f: Callable[..., Any]) -> Callable[..., Any]:
 
 # ==================== Consent Resources ====================
 
+
 class ConsentListResource(Resource):
     """List and manage user consents."""
 
@@ -155,47 +159,52 @@ class ConsentListResource(Resource):
         """Get all consents for the current user."""
         user = get_current_user()
         consents = _gdpr_service().get_all_consents(user.id)
-        return _response({
-            "consents": [c.to_dict() for c in consents],
-            "count": len(consents),
-        })
+        return _response(
+            {
+                "consents": [c.to_dict() for c in consents],
+                "count": len(consents),
+            }
+        )
 
     @gdpr_errors
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Grant consent for a specific type."""
         user = get_current_user()
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         consent_type = data.get("consent_type")
         version = data.get("version")
         consent_text = data.get("consent_text")
-        
+
         if not consent_type:
             return _response(
                 {"error": "consent_type is required", "code": "invalid_request"},
                 400,
             )
-        
+
         # Check if this is a valid consent type
         if consent_type not in [ct.value for ct in ConsentType]:
             return _response(
-                {"error": f"Invalid consent type: {consent_type}", "code": "invalid_consent_type"},
+                {
+                    "error": f"Invalid consent type: {consent_type}",
+                    "code": "invalid_consent_type",
+                },
                 400,
             )
-        
+
         consent = _gdpr_service().grant_consent(
             user_id=user.id,
             consent_type=consent_type,
             version=version,
             consent_text=consent_text,
         )
-        
+
         # Audit log
         try:
             _audit_service().log_from_request(
@@ -208,11 +217,14 @@ class ConsentListResource(Resource):
             )
         except Exception:
             pass  # Don't fail if audit logging fails
-        
-        return _response({
-            "message": "Consent granted successfully",
-            "consent": consent.to_dict(),
-        }, 201)
+
+        return _response(
+            {
+                "message": "Consent granted successfully",
+                "consent": consent.to_dict(),
+            },
+            201,
+        )
 
 
 class ConsentResource(Resource):
@@ -223,13 +235,13 @@ class ConsentResource(Resource):
         """Get consent for a specific type."""
         user = get_current_user()
         consent = _gdpr_service().get_consent(user.id, consent_type)
-        
+
         if consent is None:
             return _response(
                 {"error": "Consent not found", "code": "consent_not_found"},
                 404,
             )
-        
+
         return _response(consent.to_dict())
 
     @gdpr_errors
@@ -237,7 +249,7 @@ class ConsentResource(Resource):
         """Revoke consent for a specific type."""
         user = get_current_user()
         consent = _gdpr_service().revoke_consent(user.id, consent_type)
-        
+
         # Audit log
         try:
             _audit_service().log_from_request(
@@ -250,11 +262,13 @@ class ConsentResource(Resource):
             )
         except Exception:
             pass
-        
-        return _response({
-            "message": "Consent revoked successfully",
-            "consent": consent.to_dict(),
-        })
+
+        return _response(
+            {
+                "message": "Consent revoked successfully",
+                "consent": consent.to_dict(),
+            }
+        )
 
 
 class ConsentCheckResource(Resource):
@@ -265,10 +279,12 @@ class ConsentCheckResource(Resource):
         """Check if current user has consent for a type."""
         user = get_current_user()
         has_consent = _gdpr_service().has_consent(user.id, consent_type)
-        return _response({
-            "consent_type": consent_type,
-            "has_consent": has_consent,
-        })
+        return _response(
+            {
+                "consent_type": consent_type,
+                "has_consent": has_consent,
+            }
+        )
 
 
 class ConsentTypesResource(Resource):
@@ -278,10 +294,12 @@ class ConsentTypesResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get all available consent types."""
         consent_types = [ct.value for ct in ConsentType]
-        return _response({
-            "consent_types": consent_types,
-            "count": len(consent_types),
-        })
+        return _response(
+            {
+                "consent_types": consent_types,
+                "count": len(consent_types),
+            }
+        )
 
 
 class RequiredConsentsResource(Resource):
@@ -292,14 +310,19 @@ class RequiredConsentsResource(Resource):
         """Check all required consents."""
         user = get_current_user()
         consents = _gdpr_service().check_required_consents(user.id)
-        return _response({
-            "user_id": user.id,
-            "consents": consents,
-            "all_granted": all(c["has_consent"] for c in consents.values() if c["is_required"]),
-        })
+        return _response(
+            {
+                "user_id": user.id,
+                "consents": consents,
+                "all_granted": all(
+                    c["has_consent"] for c in consents.values() if c["is_required"]
+                ),
+            }
+        )
 
 
 # ==================== Data Subject Request Resources ====================
+
 
 class RequestListResource(Resource):
     """List data subject requests for the current user."""
@@ -309,46 +332,51 @@ class RequestListResource(Resource):
         """Get all requests for the current user."""
         user = get_current_user()
         requests = _gdpr_service().get_user_requests(user.id)
-        return _response({
-            "requests": [r.to_dict() for r in requests],
-            "count": len(requests),
-        })
+        return _response(
+            {
+                "requests": [r.to_dict() for r in requests],
+                "count": len(requests),
+            }
+        )
 
     @gdpr_errors
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Create a new data subject request."""
         user = get_current_user()
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         request_type = data.get("request_type")
         description = data.get("description")
         data_scope = data.get("data_scope")
-        
+
         if not request_type:
             return _response(
                 {"error": "request_type is required", "code": "invalid_request"},
                 400,
             )
-        
+
         if request_type not in [rt.value for rt in RequestType]:
             return _response(
-                {"error": f"Invalid request type: {request_type}", "code": "invalid_request_type"},
+                {
+                    "error": f"Invalid request type: {request_type}",
+                    "code": "invalid_request_type",
+                },
                 400,
             )
-        
+
         dsr = _gdpr_service().create_request(
             user_id=user.id,
             request_type=request_type,
             description=description,
             data_scope=data_scope,
         )
-        
+
         # Audit log
         try:
             _audit_service().log_from_request(
@@ -361,11 +389,14 @@ class RequestListResource(Resource):
             )
         except Exception:
             pass
-        
-        return _response({
-            "message": "Data subject request created successfully",
-            "request": dsr.to_dict(),
-        }, 201)
+
+        return _response(
+            {
+                "message": "Data subject request created successfully",
+                "request": dsr.to_dict(),
+            },
+            201,
+        )
 
 
 class RequestResource(Resource):
@@ -376,11 +407,13 @@ class RequestResource(Resource):
         """Get a specific request by request_id."""
         user = get_current_user()
         dsr = _gdpr_service().get_request(request_id)
-        
+
         # Check if user owns this request or is admin
-        if dsr.user_id != user.id and not _permission_service().has_permission(user.id, "gdpr:admin"):
+        if dsr.user_id != user.id and not _permission_service().has_permission(
+            user.id, "gdpr:admin"
+        ):
             raise GDPRAccessDeniedError("You can only access your own requests")
-        
+
         return _response(dsr.to_dict())
 
 
@@ -391,11 +424,15 @@ class RequestExportResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Export all personal data for the current user."""
         user = get_current_user()
-        
+
         # Check if user has any pending access requests
         pending_requests = _gdpr_service().get_user_requests(user.id)
-        pending_access = [r for r in pending_requests if r.request_type == "access" and r.status == "pending"]
-        
+        pending_access = [
+            r
+            for r in pending_requests
+            if r.request_type == "access" and r.status == "pending"
+        ]
+
         if pending_access:
             return _response(
                 {
@@ -405,7 +442,7 @@ class RequestExportResource(Resource):
                 },
                 409,
             )
-        
+
         # Collect user data
         try:
             data = _gdpr_service().collect_user_data(user.id)
@@ -414,7 +451,7 @@ class RequestExportResource(Resource):
                 {"error": "User not found", "code": "user_not_found"},
                 404,
             )
-        
+
         # Audit log
         try:
             _audit_service().log_from_request(
@@ -427,15 +464,16 @@ class RequestExportResource(Resource):
             )
         except Exception:
             pass
-        
+
         # Return as JSON
         headers = {
             **NO_STORE_HEADERS,
             "Content-Type": "application/json; charset=utf-8",
             "Content-Disposition": f"attachment; filename=user_{user.id}_data_export_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.json",
         }
-        
+
         import json
+
         return _response(
             json.dumps(data, indent=2, ensure_ascii=False, default=str),
             200,
@@ -450,18 +488,21 @@ class MyDataResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get the current user's personal data."""
         user = get_current_user()
-        
+
         # Build data response
         data = _gdpr_service().collect_user_data(user.id)
-        
-        return _response({
-            "user_id": user.id,
-            "export_date": data.get("export_date"),
-            "data": data.get("data", {}),
-        })
+
+        return _response(
+            {
+                "user_id": user.id,
+                "export_date": data.get("export_date"),
+                "data": data.get("data", {}),
+            }
+        )
 
 
 # ==================== Admin Resources ====================
+
 
 class AdminRequestListResource(Resource):
     """Admin: List all data subject requests."""
@@ -473,22 +514,24 @@ class AdminRequestListResource(Resource):
         status = request.args.get("status")
         request_type = request.args.get("type")
         limit = request.args.get("limit", 100, type=int)
-        
+
         query = DataSubjectRequest.query.order_by(DataSubjectRequest.created_at.desc())
-        
+
         if status:
             query = query.filter_by(status=status)
-        
+
         if request_type:
             query = query.filter_by(request_type=request_type)
-        
+
         requests = query.limit(limit).all()
-        
-        return _response({
-            "requests": [r.to_dict() for r in requests],
-            "count": len(requests),
-            "total": query.count(),
-        })
+
+        return _response(
+            {
+                "requests": [r.to_dict() for r in requests],
+                "count": len(requests),
+                "total": query.count(),
+            }
+        )
 
 
 class AdminRequestActionResource(Resource):
@@ -500,9 +543,9 @@ class AdminRequestActionResource(Resource):
         """Process a request (approve, reject, mark as processing)."""
         user = get_current_user()
         data = request.get_json(silent=True) or {}
-        
+
         dsr = _gdpr_service().get_request(request_id)
-        
+
         # Map action to status
         status_map = {
             "process": "processing",
@@ -511,16 +554,16 @@ class AdminRequestActionResource(Resource):
             "reject": "rejected",
             "verify": "verified",
         }
-        
+
         if action not in status_map:
             return _response(
                 {"error": f"Invalid action: {action}", "code": "invalid_action"},
                 400,
             )
-        
+
         status = status_map[action]
         processing_notes = data.get("processing_notes")
-        
+
         # For access and erasure requests, use specific methods
         if dsr.request_type == "access" and action in ["approve", "complete"]:
             dsr = _gdpr_service().process_access_request(
@@ -541,7 +584,7 @@ class AdminRequestActionResource(Resource):
                 processed_by=user.id,
                 processing_notes=processing_notes,
             )
-        
+
         # Audit log
         try:
             _audit_service().log_from_request(
@@ -550,15 +593,21 @@ class AdminRequestActionResource(Resource):
                 resource_type=AuditResourceType.USER,
                 resource_id=dsr.user_id,
                 resource_name=f"DSR: {dsr.request_type}",
-                extra_data={"request_id": request_id, "action": action, "status": status},
+                extra_data={
+                    "request_id": request_id,
+                    "action": action,
+                    "status": status,
+                },
             )
         except Exception:
             pass
-        
-        return _response({
-            "message": f"Request {action}d successfully",
-            "request": dsr.to_dict(),
-        })
+
+        return _response(
+            {
+                "message": f"Request {action}d successfully",
+                "request": dsr.to_dict(),
+            }
+        )
 
 
 class AdminRequestStatsResource(Resource):
@@ -574,6 +623,7 @@ class AdminRequestStatsResource(Resource):
 
 # ==================== Privacy Policy Resources ====================
 
+
 class PrivacyPolicyResource(Resource):
     """Get the active privacy policy."""
 
@@ -581,13 +631,13 @@ class PrivacyPolicyResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get the currently active privacy policy."""
         policy = _gdpr_service().get_active_policy()
-        
+
         if policy is None:
             return _response(
                 {"error": "No active privacy policy found", "code": "no_active_policy"},
                 404,
             )
-        
+
         return _response(policy.to_dict())
 
 
@@ -608,10 +658,12 @@ class PrivacyPolicyVersionsResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get all policy versions."""
         policies = _gdpr_service().get_all_policies(limit=100)
-        return _response({
-            "policies": [p.to_dict() for p in policies],
-            "count": len(policies),
-        })
+        return _response(
+            {
+                "policies": [p.to_dict() for p in policies],
+                "count": len(policies),
+            }
+        )
 
 
 class PrivacyPolicyAcceptResource(Resource):
@@ -621,21 +673,24 @@ class PrivacyPolicyAcceptResource(Resource):
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Accept the current privacy policy."""
         user = get_current_user()
-        
+
         active_policy = _gdpr_service().get_active_policy()
         if not active_policy:
             return _response(
-                {"error": "No active privacy policy to accept", "code": "no_active_policy"},
+                {
+                    "error": "No active privacy policy to accept",
+                    "code": "no_active_policy",
+                },
                 400,
             )
-        
+
         # Grant consent for privacy policy
         consent = _gdpr_service().grant_consent(
             user_id=user.id,
             consent_type="privacy_policy",
             version=active_policy.version,
         )
-        
+
         # Audit log
         try:
             _audit_service().log_from_request(
@@ -648,12 +703,15 @@ class PrivacyPolicyAcceptResource(Resource):
             )
         except Exception:
             pass
-        
-        return _response({
-            "message": "Privacy policy accepted successfully",
-            "policy_version": active_policy.version,
-            "consent": consent.to_dict(),
-        }, 201)
+
+        return _response(
+            {
+                "message": "Privacy policy accepted successfully",
+                "policy_version": active_policy.version,
+                "consent": consent.to_dict(),
+            },
+            201,
+        )
 
 
 class UserComplianceResource(Resource):
@@ -668,6 +726,7 @@ class UserComplianceResource(Resource):
 
 
 # ==================== Register GDPR Resources ====================
+
 
 def register_gdpr_resources(api: Any) -> None:
     """Register the GDPR API resources."""
@@ -766,7 +825,3 @@ def register_gdpr_resources(api: Any) -> None:
         "/gdpr/compliance",
         endpoint="gdpr_compliance",
     )
-
-
-# Import datetime for use in routes
-from datetime import datetime

@@ -11,16 +11,10 @@ lorsqu'un appel échoue (rate limit, timeout, erreur serveur, quota épuisé).
 
 import logging
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, List, Optional
 
-from .connectors.base import (
-    BaseConnector,
-    ConnectorError,
-    ConnectorResponse,
-    ProviderUnavailableError,
-    RateLimitError,
-)
-from .model_registry import ModelInfo, ModelRegistry
+from .connectors.base import ConnectorError, ConnectorResponse, RateLimitError
+from .model_registry import ModelRegistry
 
 logger = logging.getLogger(__name__)
 

@@ -13,22 +13,16 @@ Ces tests couvrent:
 - Vérification de la conformité
 """
 
-import json
-from datetime import datetime, timedelta
-
 import unittest
-from unittest.mock import MagicMock, patch
+from datetime import datetime, timedelta
 
 from backend.app import create_app
 from backend.models.base import db
 from backend.models.gdpr_compliance import (
-    ConsentStatus,
     ConsentType,
     DataSubjectRequest,
     GDPRConsent,
-    PersonalDataLog,
     PrivacyPolicyVersion,
-    RequestStatus,
     RequestType,
 )
 from backend.models.user import User
@@ -200,7 +194,9 @@ class TestGDPRServiceConsent(unittest.TestCase):
         """Test checking if user has consent."""
         with self.app.app_context():
             # Initially no consent
-            self.assertFalse(self.gdpr_service.has_consent(self.user.id, ConsentType.MARKETING))
+            self.assertFalse(
+                self.gdpr_service.has_consent(self.user.id, ConsentType.MARKETING)
+            )
 
             # Grant consent
             self.gdpr_service.grant_consent(
@@ -209,7 +205,9 @@ class TestGDPRServiceConsent(unittest.TestCase):
             )
 
             # Now should have consent
-            self.assertTrue(self.gdpr_service.has_consent(self.user.id, ConsentType.MARKETING))
+            self.assertTrue(
+                self.gdpr_service.has_consent(self.user.id, ConsentType.MARKETING)
+            )
 
     def test_get_all_consents(self):
         """Test getting all consents for a user."""
@@ -711,7 +709,7 @@ class TestGDPRServiceHelpers(unittest.TestCase):
         # Test with known date
         birth_date = datetime(2000, 1, 1)
         age = self.gdpr_service.calculate_age(birth_date)
-        
+
         # In 2026, should be 26 (if birthday has passed) or 25 (if not)
         self.assertIn(age, [25, 26])
 
@@ -719,7 +717,7 @@ class TestGDPRServiceHelpers(unittest.TestCase):
         """Test days remaining calculation."""
         deadline = datetime.utcnow() + timedelta(days=10)
         days = self.gdpr_service.calculate_days_remaining(deadline)
-        
+
         # Should be approximately 10 (could vary by a day)
         self.assertAlmostEqual(days, 10, delta=1)
 
@@ -727,7 +725,7 @@ class TestGDPRServiceHelpers(unittest.TestCase):
         """Test days remaining for overdue deadline."""
         deadline = datetime.utcnow() - timedelta(days=5)
         days = self.gdpr_service.calculate_days_remaining(deadline)
-        
+
         self.assertAlmostEqual(days, -5, delta=1)
 
 

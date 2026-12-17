@@ -1,0 +1,5 @@
+[run]
+omit =
+    backend/tests/*
+    backend/integrations/__tests__/*
+    backend/config/*

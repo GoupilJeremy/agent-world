@@ -20,6 +20,7 @@ from flask import current_app, request
 from flask_restful import Resource
 
 from ..models.base import db
+from ..models.encryption_key import EncryptionKey
 from ..services.auth_service import AuthenticationError, AuthService
 from ..services.encryption_service import (
     DecryptionError,
@@ -66,13 +67,19 @@ def encryption_errors(function: Callable[..., Any]) -> Callable[..., Any]:
         except (EncryptionError, DecryptionError, KeyRotationError) as exc:
             db.session.rollback()
             return _response(
-                {"error": exc.args[0] if exc.args else "Encryption error", "code": exc.error_code},
+                {
+                    "error": exc.args[0] if exc.args else "Encryption error",
+                    "code": exc.error_code,
+                },
                 exc.status_code,
             )
         except PermissionDeniedError as exc:
             db.session.rollback()
             return _response(
-                {"error": exc.args[0] if exc.args else "Permission denied", "code": exc.error_code},
+                {
+                    "error": exc.args[0] if exc.args else "Permission denied",
+                    "code": exc.error_code,
+                },
                 exc.status_code,
             )
         except AuthenticationError as exc:
@@ -119,14 +126,16 @@ class EncryptionKeyListResource(Resource):
     def get(self) -> tuple[Any, int, dict[str, str]]:
         """Get list of all encryption keys."""
         from ..models.encryption_key import EncryptionKey
-        
+
         keys = EncryptionKey.get_all_versions()
-        
-        return _response({
-            "keys": [k.to_dict() for k in keys],
-            "count": len(keys),
-            "active_key": _encryption_service().get_active_key().to_dict(),
-        })
+
+        return _response(
+            {
+                "keys": [k.to_dict() for k in keys],
+                "count": len(keys),
+                "active_key": _encryption_service().get_active_key().to_dict(),
+            }
+        )
 
 
 class EncryptionKeyResource(Resource):
@@ -150,16 +159,18 @@ class RotateKeyResource(Resource):
         data = request.get_json(silent=True) or {}
         description = data.get("description", "Manual rotation")
         ttl_days = data.get("ttl_days")
-        
+
         key = _encryption_service().rotate_key(
             description=description,
             ttl_days=ttl_days,
         )
-        
-        return _response({
-            "message": "Encryption key rotated successfully",
-            "key": key.to_dict(),
-        })
+
+        return _response(
+            {
+                "message": "Encryption key rotated successfully",
+                "key": key.to_dict(),
+            }
+        )
 
 
 class EncryptionStatusResource(Resource):
@@ -171,14 +182,18 @@ class EncryptionStatusResource(Resource):
         """Check if key rotation is needed."""
         needs_rotation = _encryption_service().needs_rotation()
         active_key = _encryption_service().get_active_key()
-        
-        return _response({
-            "status": "healthy",
-            "active_key_version": active_key.version,
-            "active_key_expires_at": active_key.expires_at.isoformat() if active_key.expires_at else None,
-            "needs_rotation": needs_rotation,
-            "key_count": len(EncryptionKey.get_all_versions()),
-        })
+
+        return _response(
+            {
+                "status": "healthy",
+                "active_key_version": active_key.version,
+                "active_key_expires_at": (
+                    active_key.expires_at.isoformat() if active_key.expires_at else None
+                ),
+                "needs_rotation": needs_rotation,
+                "key_count": len(EncryptionKey.get_all_versions()),
+            }
+        )
 
 
 class EncryptResource(Resource):
@@ -189,26 +204,28 @@ class EncryptResource(Resource):
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Encrypt a string."""
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         plaintext = data.get("data")
         if not isinstance(plaintext, str) or not plaintext:
             return _response(
                 {"error": "Data to encrypt is required", "code": "invalid_request"},
                 400,
             )
-        
+
         encrypted = _encryption_service().encrypt(plaintext)
-        
-        return _response({
-            "plaintext": _encryption_service().mask_sensitive_data(plaintext),
-            "encrypted": encrypted,
-        })
+
+        return _response(
+            {
+                "plaintext": _encryption_service().mask_sensitive_data(plaintext),
+                "encrypted": encrypted,
+            }
+        )
 
 
 class DecryptResource(Resource):
@@ -219,26 +236,28 @@ class DecryptResource(Resource):
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Decrypt a string."""
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         encrypted = data.get("encrypted_data")
         if not isinstance(encrypted, str) or not encrypted:
             return _response(
                 {"error": "Encrypted data is required", "code": "invalid_request"},
                 400,
             )
-        
+
         try:
             decrypted = _encryption_service().decrypt(encrypted)
-            return _response({
-                "encrypted": _encryption_service().mask_sensitive_data(encrypted),
-                "decrypted": decrypted,
-            })
+            return _response(
+                {
+                    "encrypted": _encryption_service().mask_sensitive_data(encrypted),
+                    "decrypted": decrypted,
+                }
+            )
         except DecryptionError as e:
             return _response(
                 {"error": str(e), "code": "decryption_failed"},
@@ -253,31 +272,33 @@ class MaskDataResource(Resource):
     def post(self) -> tuple[Any, int, dict[str, str]]:
         """Mask sensitive data."""
         data = request.get_json(silent=True)
-        
+
         if not isinstance(data, dict):
             return _response(
                 {"error": "A JSON object is required", "code": "invalid_request"},
                 400,
             )
-        
+
         sensitive_data = data.get("data")
         mask_char = data.get("mask_char", "*")
         show_last = data.get("show_last", 4)
-        
+
         if not isinstance(sensitive_data, str):
             return _response(
                 {"error": "Data to mask must be a string", "code": "invalid_request"},
                 400,
             )
-        
+
         masked = _encryption_service().mask_sensitive_data(
             sensitive_data, mask_char, show_last
         )
-        
-        return _response({
-            "original": _encryption_service().mask_sensitive_data(sensitive_data),
-            "masked": masked,
-        })
+
+        return _response(
+            {
+                "original": _encryption_service().mask_sensitive_data(sensitive_data),
+                "masked": masked,
+            }
+        )
 
 
 def register_encryption_resources(api: Any) -> None:

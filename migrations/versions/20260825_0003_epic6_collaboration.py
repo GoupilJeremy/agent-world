@@ -28,6 +28,14 @@ def _invitation_status_enum() -> sa.Enum:
     )
 
 
+def _get_inspector():
+    return sa.inspect(op.get_bind())
+
+
+def _has_column(table: str, column: str) -> bool:
+    return column in [c["name"] for c in _get_inspector().get_columns(table)]
+
+
 def upgrade() -> None:
     """Upgrade database schema for Epic 6 Collaboration."""
     
@@ -35,7 +43,7 @@ def upgrade() -> None:
     _invitation_status_enum().create(op.get_bind(), checkfirst=True)
     
     # 2. Create projects table
-    if not op.has_table("projects"):
+    if not _get_inspector().has_table("projects"):
         op.create_table(
             "projects",
             sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
@@ -63,7 +71,7 @@ def upgrade() -> None:
         )
     
     # 3. Create invitations table
-    if not op.has_table("invitations"):
+    if not _get_inspector().has_table("invitations"):
         op.create_table(
             "invitations",
             sa.Column("id", sa.Integer(), autoincrement=True, nullable=False),
@@ -107,19 +115,18 @@ def upgrade() -> None:
         )
     
     # 4. Add project_id to agents table (nullable for backward compatibility)
-    if op.has_table("agents") and not op.has_column("agents", "project_id"):
-        op.add_column(
-            "agents",
-            sa.Column("project_id", sa.Integer(), nullable=True),
-        )
-        op.create_foreign_key(
-            "fk_agents_project_id",
-            "agents",
-            "projects",
-            ["project_id"],
-            ["id"],
-            ondelete="SET NULL",
-        )
+    if _get_inspector().has_table("agents") and not _has_column("agents", "project_id"):
+        with op.batch_alter_table("agents") as batch_op:
+            batch_op.add_column(
+                sa.Column("project_id", sa.Integer(), nullable=True)
+            )
+            batch_op.create_foreign_key(
+                "fk_agents_project_id",
+                "projects",
+                ["project_id"],
+                ["id"],
+                ondelete="SET NULL",
+            )
         op.create_index(
             "ix_agents_project_id",
             "agents",
@@ -132,16 +139,18 @@ def downgrade() -> None:
     """Downgrade database schema for Epic 6 Collaboration."""
     
     # 1. Remove project_id from agents table
-    if op.has_table("agents") and op.has_column("agents", "project_id"):
-        op.drop_constraint("fk_agents_project_id", "agents", type_="foreignkey")
-        op.drop_column("agents", "project_id")
+    if _get_inspector().has_table("agents") and _has_column("agents", "project_id"):
+        with op.batch_alter_table("agents") as batch_op:
+            batch_op.drop_index("ix_agents_project_id")
+            batch_op.drop_constraint("fk_agents_project_id", type_="foreignkey")
+            batch_op.drop_column("project_id")
     
     # 2. Drop invitations table
-    if op.has_table("invitations"):
+    if _get_inspector().has_table("invitations"):
         op.drop_table("invitations")
     
     # 3. Drop projects table
-    if op.has_table("projects"):
+    if _get_inspector().has_table("projects"):
         op.drop_table("projects")
     
     # 4. Drop the enum

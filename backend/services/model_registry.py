@@ -405,9 +405,7 @@ class ModelRegistry:
         candidates = [
             m
             for m in self._models.values()
-            if m.id != primary.id
-            and m.is_available
-            and "chat" in m.capabilities
+            if m.id != primary.id and m.is_available and "chat" in m.capabilities
         ]
 
         # Sort by: different provider first, then by priority

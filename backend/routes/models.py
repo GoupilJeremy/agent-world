@@ -9,7 +9,7 @@ Endpoints pour lister les modèles disponibles, vérifier leur état de santé,
 gérer les quotas utilisateur, et consulter l'historique d'utilisation.
 """
 
-from flask import Blueprint, current_app, request
+from flask import Blueprint, request
 from flask_restful import Resource
 
 models_bp = Blueprint("models", __name__, url_prefix="/api")
@@ -19,11 +19,9 @@ class ModelListResource(Resource):
     """GET /api/models — List all available AI models."""
 
     def get(self):
-        from ..services.ai_service import AIService
+        from ..services.model_registry import get_model_registry
 
-        ai_service: AIService = current_app.extensions.get("ai_service")
-        if not ai_service:
-            ai_service = AIService()
+        registry = get_model_registry()
 
         provider = request.args.get("provider")
         available_only = request.args.get("available_only", "false").lower() in {
@@ -32,14 +30,17 @@ class ModelListResource(Resource):
             "yes",
         }
 
-        models = ai_service.get_models_info(
-            provider=provider, available_only=available_only
-        )
+        models = [
+            model.to_dict()
+            for model in registry.list_models(
+                provider=provider, available_only=available_only
+            )
+        ]
 
         return {
             "models": models,
             "total": len(models),
-            "providers": ai_service.registry.list_providers(),
+            "providers": registry.list_providers(),
         }, 200
 
 
@@ -47,30 +48,26 @@ class ModelDetailResource(Resource):
     """GET /api/models/<model_id> — Get details for a specific model."""
 
     def get(self, model_id: str):
-        from ..services.ai_service import AIService
+        from ..services.model_registry import get_model_registry
 
-        ai_service: AIService = current_app.extensions.get("ai_service")
-        if not ai_service:
-            ai_service = AIService()
+        registry = get_model_registry()
 
-        info = ai_service.get_model_info(model_id)
+        info = registry.get_model(registry.resolve_alias(model_id))
         if not info:
             return {"error": f"Model '{model_id}' not found"}, 404
 
-        return info, 200
+        return info.to_dict(), 200
 
 
 class ModelHealthResource(Resource):
     """GET /api/models/health — Health check all providers."""
 
     def get(self):
-        from ..services.ai_service import AIService
+        from ..services.model_registry import get_model_registry
 
-        ai_service: AIService = current_app.extensions.get("ai_service")
-        if not ai_service:
-            ai_service = AIService()
+        registry = get_model_registry()
 
-        health = ai_service.health_check()
+        health = registry.refresh_availability()
 
         return {
             "providers": health,

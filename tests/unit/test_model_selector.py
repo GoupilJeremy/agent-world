@@ -15,52 +15,62 @@ def registry():
     # Clear defaults and add specific test models
     reg._models.clear()
 
-    reg.register_model(ModelInfo(
-        id="cheap-fast",
-        provider="providerA",
-        display_name="Cheap Fast",
-        cost_per_1k_input=0.0001,
-        cost_per_1k_output=0.0003,
-        priority=5,
-        is_available=True,
-    ))
-    reg.register_model(ModelInfo(
-        id="expensive-quality",
-        provider="providerB",
-        display_name="Expensive Quality",
-        cost_per_1k_input=0.03,
-        cost_per_1k_output=0.06,
-        priority=80,
-        is_available=True,
-    ))
-    reg.register_model(ModelInfo(
-        id="mid-balanced",
-        provider="providerA",
-        display_name="Mid Balanced",
-        cost_per_1k_input=0.005,
-        cost_per_1k_output=0.015,
-        priority=40,
-        is_available=True,
-    ))
-    reg.register_model(ModelInfo(
-        id="unavailable-model",
-        provider="providerC",
-        display_name="Unavailable",
-        cost_per_1k_input=0.001,
-        cost_per_1k_output=0.002,
-        priority=20,
-        is_available=False,
-    ))
-    reg.register_model(ModelInfo(
-        id="vision-model",
-        provider="providerB",
-        display_name="Vision Model",
-        capabilities=["chat", "generate", "vision"],
-        cost_per_1k_input=0.01,
-        cost_per_1k_output=0.03,
-        priority=60,
-        is_available=True,
-    ))
+    reg.register_model(
+        ModelInfo(
+            id="cheap-fast",
+            provider="providerA",
+            display_name="Cheap Fast",
+            cost_per_1k_input=0.0001,
+            cost_per_1k_output=0.0003,
+            priority=5,
+            is_available=True,
+        )
+    )
+    reg.register_model(
+        ModelInfo(
+            id="expensive-quality",
+            provider="providerB",
+            display_name="Expensive Quality",
+            cost_per_1k_input=0.03,
+            cost_per_1k_output=0.06,
+            priority=80,
+            is_available=True,
+        )
+    )
+    reg.register_model(
+        ModelInfo(
+            id="mid-balanced",
+            provider="providerA",
+            display_name="Mid Balanced",
+            cost_per_1k_input=0.005,
+            cost_per_1k_output=0.015,
+            priority=40,
+            is_available=True,
+        )
+    )
+    reg.register_model(
+        ModelInfo(
+            id="unavailable-model",
+            provider="providerC",
+            display_name="Unavailable",
+            cost_per_1k_input=0.001,
+            cost_per_1k_output=0.002,
+            priority=20,
+            is_available=False,
+        )
+    )
+    reg.register_model(
+        ModelInfo(
+            id="vision-model",
+            provider="providerB",
+            display_name="Vision Model",
+            capabilities=["chat", "generate", "vision"],
+            cost_per_1k_input=0.01,
+            cost_per_1k_output=0.03,
+            priority=60,
+            is_available=True,
+        )
+    )
 
     return reg
 

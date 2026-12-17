@@ -5,8 +5,6 @@
 import pytest
 
 from backend.services.model_registry import (
-    DEFAULT_MODELS,
-    MODEL_ALIASES,
     ModelInfo,
     ModelRegistry,
     get_model_registry,
